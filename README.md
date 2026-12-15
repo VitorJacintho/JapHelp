@@ -37,6 +37,7 @@ e abra `http://localhost:8765/mobile/` (no Chrome, F12 → modo celular). Use `h
 - **Mostrar para alguém:** nas Frases úteis, o botão 🔎 abre a frase em tela cheia, com letras grandes, para mostrar a um atendente.
 - **Minhas palavras:** em Praticar → Minhas palavras, cadastre palavras da aula ou da rua (aceita romaji); elas entram na revisão.
 - **Plano do dia:** na tela inicial, quatro tarefas curtas (revisões, próxima lição, um treino que muda a cada dia e 5 kanji para escrever), com ✓ quando feitas.
+- **Conversas:** em Praticar → Conversas, o app faz o papel do atendente do konbini, do garçom ou do funcionário da prefeitura, e você responde falando, digitando (aceita romaji) ou escolhendo entre opções. Cada rodada traz uma missão ("recuse a sacola, pague com cartão"), a conversa muda conforme a resposta, e o app explica quando algo soa estranho. No fim vêm a nota, as frases usadas e um botão para pôr tudo na revisão. Os roteiros ficam em `Content/conversas.json`.
 - **Simulado JLPT:** em Praticar → Simulado JLPT, uma prova N5 ou N4 com tempo (25 ou 30 min), sem correção durante a prova e com a nota de cada seção no fim (vocabulário e kanji, gramática, leitura e audição). É uma estimativa, montada com o conteúdo do curso.
 - **Aprender as palavras:** na aba Vocabulário de cada lição (e em cada deck), as palavras viram grupos de 4. Cada grupo apresenta uma palavra por vez — leitura, letra por letra, o significado dos kanji, dicas de pronúncia (っ, vogais longas) e um exemplo — e pergunta logo depois; no fim, escrever a palavra montando as letras ("escreva amor" → あい), completar e montar uma frase com ela e falar. Nos níveis 0 a 2 é o passo recomendado antes dos exercícios. Grupo com 60%+ ganha ✓ e as palavras entram na revisão.
 - **Falar no microfone:** as sessões das lições trazem questões para responder em voz alta (ler a palavra, ouvir e repetir), e em Praticar → Treinos → Falar há rodadas de ler kana, ler kanji, "diga em japonês" e ouvir e repetir. O app aceita o que o celular escrever em kanji (青 conta como あお). Sem microfone na hora, "Estou sem microfone" pula as questões de fala até fechar o app; para desligar de vez, Ajustes → "Exercícios de falar".
@@ -71,6 +72,7 @@ Todo o conteúdo fica em `Content/` e pode ser editado sem mexer no código:
 | `kanji*.txt` | `kanji\|on\|kun\|significado\|palavra:leitura:significado;...` (`kanji_extra.txt` traz os kanji do curso que não estão nas listas por nível; um teste avisa se faltar algum) |
 | `vocab_*.txt` | decks: `# Nome \| ícone \| nível` e depois `japonês\|leitura\|significado` |
 | `frases.json` | frases por situação |
+| `conversas.json` | roteiros do simulador de conversa (só no celular): missões, etapas, respostas aceitas e observações — o formato está explicado no começo do arquivo |
 | `dicas.txt` | dicas do dia (uma por linha) |
 
 Para validar o conteúdo depois de editar:

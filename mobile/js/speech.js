@@ -143,11 +143,14 @@ export const Practice = {
     player?.pause();
   },
 
-  /** Ouve o microfone e compara com a frase esperada. */
-  recognize(expected, reading) {
+  /** Ouve o microfone uma vez e devolve o que pode ter sido dito: { ok, alternatives, message }. */
+  listen() {
     return new Promise((resolve) => {
+      const fail = (message) => finish({ ok: false, alternatives: [], message });
+      let done = false;
+      const finish = (r) => { if (!done) { done = true; resolve(r); } };
       if (!Recognition) {
-        resolve({ ok: false, heard: '', score: 0, message: 'Este navegador não tem reconhecimento de fala. No Android use o Chrome; no iPhone, o Safari.' });
+        fail('Este navegador não tem reconhecimento de fala. No Android use o Chrome; no iPhone, o Safari.');
         return;
       }
       const rec = new Recognition();
@@ -155,22 +158,26 @@ export const Practice = {
       rec.interimResults = false;
       rec.maxAlternatives = 5;
       rec.continuous = false;
-      let done = false;
-      const finish = (r) => { if (!done) { done = true; resolve(r); } };
       rec.onresult = (e) => {
-        let best = { heard: '', score: 0 };
-        const res = e.results[0];
-        for (let i = 0; i < res.length; i++) {
-          const heard = res[i].transcript || '';
-          const score = speechScore(heard, expected, reading);
-          if (score > best.score || !best.heard) best = { heard, score };
-        }
-        finish({ ok: best.heard.length > 0, heard: best.heard, score: best.score, message: best.heard ? '' : 'Não ouvi nada. Fale mais perto do microfone.' });
+        const alternatives = [...e.results[0]].map((a) => a.transcript || '').filter((t) => t.trim());
+        if (alternatives.length) finish({ ok: true, alternatives, message: '' });
+        else fail('Não ouvi nada. Fale mais perto do microfone.');
       };
-      rec.onerror = (e) => finish({ ok: false, heard: '', score: 0, message: describeError(e.error) });
-      rec.onend = () => finish({ ok: false, heard: '', score: 0, message: 'Não ouvi nada a tempo. Toque e fale logo em seguida.' });
-      try { rec.start(); } catch (e) { finish({ ok: false, heard: '', score: 0, message: 'Erro no reconhecimento: ' + e.message }); }
+      rec.onerror = (e) => fail(describeError(e.error));
+      rec.onend = () => fail('Não ouvi nada a tempo. Toque e fale logo em seguida.');
+      try { rec.start(); } catch (e) { fail('Erro no reconhecimento: ' + e.message); }
     });
+  },
+
+  /** Ouve o microfone e compara com a frase esperada. */
+  async recognize(expected, reading) {
+    const o = await this.listen();
+    let best = { heard: '', score: 0 };
+    for (const heard of o.alternatives) {
+      const score = speechScore(heard, expected, reading);
+      if (score > best.score || !best.heard) best = { heard, score };
+    }
+    return { ok: o.ok, ...best, message: o.message };
   },
 };
 

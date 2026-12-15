@@ -11,7 +11,7 @@ export const COURSE_FILES = CONTENT_FILES.filter((f) => /^curso_.*\.json$/.test(
 export const KANJI_FILES = CONTENT_FILES.filter((f) => /^kanji.*\.txt$/.test(f))
   .sort((a, b) => (a === 'kanji.txt' ? -1 : b === 'kanji.txt' ? 1 : ordinal(a, b)));
 export const VOCAB_FILES = CONTENT_FILES.filter((f) => /^vocab_.*\.txt$/.test(f)).sort(ordinal);
-export const OTHER_FILES = ['frases.json', 'dicas.txt'].filter((f) => CONTENT_FILES.includes(f));
+export const OTHER_FILES = ['frases.json', 'conversas.json', 'dicas.txt'].filter((f) => CONTENT_FILES.includes(f));
 export const ALL_FILES = [...COURSE_FILES, ...KANJI_FILES, ...VOCAB_FILES, ...OTHER_FILES];
 
 export class VocabItem {
@@ -34,6 +34,7 @@ export const Content = {
   kanji: [],
   decks: [],
   phrases: [],
+  talks: { conversations: [] },
   tips: [],
   errors: [],
 
@@ -99,6 +100,12 @@ export const Content = {
       } catch (e) {
         this.errors.push('frases.json: ' + e.message);
       }
+    }
+
+    // ---- conversas (só no celular)
+    this.talks = { conversations: [] };
+    if (files['conversas.json'] != null) {
+      try { this.talks = parseJson(files['conversas.json']); } catch (e) { this.errors.push('conversas.json: ' + e.message); }
     }
 
     // ---- dicas

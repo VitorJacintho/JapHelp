@@ -27,6 +27,7 @@ const EMPTY = () => ({
   Mistakes: {},
   KanjiGroupsDone: [],
   SpeakingBest: {},
+  Talks: {}, // só no celular: conversas simuladas { id: { Best, Count } }
   VocabDecksDone: [],
   Xp: 0,
   Streak: 0,
@@ -205,7 +206,7 @@ function normalize(d) {
   const e = EMPTY();
   const out = { ...e, ...(d || {}) };
   out.Settings = { ...DEFAULT_SETTINGS(), ...(d?.Settings || {}) };
-  for (const k of ['Lessons', 'Srs', 'DailyXp', 'Mistakes', 'SpeakingBest']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
+  for (const k of ['Lessons', 'Srs', 'DailyXp', 'Mistakes', 'SpeakingBest', 'Talks']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
   for (const k of ['KanjiGroupsDone', 'VocabDecksDone']) if (!Array.isArray(out[k])) out[k] = [];
   return out;
 }

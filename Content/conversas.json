@@ -1,0 +1,495 @@
+// Simulador de conversa (app de celular: Praticar → Conversas).
+// Cada fala é ["japonês", "leitura em kana com espaços", "tradução"].
+//
+// conversa: start = etapa inicial; missions = missões sorteadas (goals = ids que as respostas marcam em "does");
+//           nodes = etapas da conversa.
+// etapa:    npc = o que a outra pessoa fala; task = o que você precisa fazer; replies = respostas entendidas;
+//           skip = pula a etapa: {"if": id, "to": etapa} ou {"unless": id, "to": etapa}; end = dica final (encerra).
+// resposta: say = formas naturais (a primeira aparece em "Ver opções");
+//           keys = trechos que bastam para entender a resposta (em kana; também pode kanji ou número, ex.: "2人");
+//           weak = trechos genéricos (はい, お願いします), usados só se nenhum "keys" bater;
+//           does = objetivo cumprido; npc = reação da pessoa; next = próxima etapa (sem next, continua na mesma);
+//           odd = true: dá para entender, mas soa estranho; note explica o porquê.
+{
+  "repair": {
+    "keys": ["もういちど", "もう一度", "もう1度", "もういっかい", "ゆっくり"],
+    "weak": ["わかりません", "わからない", "ききとれません", "なんですか", "えっ"],
+    "say": [
+      ["すみません、もう一度お願いします。", "すみません、もう いちど おねがい します。", "Desculpe, mais uma vez, por favor."],
+      ["すみません、ゆっくり話してください。", "すみません、ゆっくり はなして ください。", "Desculpe, fale devagar, por favor."]
+    ],
+    "npc": [["はい、もう一度言いますね。", "はい、もう いちど いいます ね。", "Claro, vou dizer de novo."]]
+  },
+  "miss": ["すみません、もう一度お願いします。", "すみません、もう いちど おねがい します。", "Desculpe, pode repetir?"],
+
+  "conversations": [
+    {
+      "id": "konbini",
+      "title": "No caixa do konbini",
+      "icon": "買",
+      "level": "N5",
+      "role": "店員",
+      "scene": "Você levou um bentô ao caixa. O atendente faz várias perguntas rápidas — as mesmas em quase todo konbini do Japão.",
+      "start": "esquentar",
+      "missions": [
+        {
+          "text": "Você vai comer agora, no dormitório, e trouxe sua própria sacola.",
+          "goals": [["quente", "Peça para esquentar o bentô"], ["hashi", "Aceite os hashis"], ["sem-sacola", "Recuse a sacola"], ["cartao", "Pague com cartão"]]
+        },
+        {
+          "text": "O bentô é para amanhã. Em casa você tem micro-ondas e hashis.",
+          "goals": [["frio", "Não esquente o bentô"], ["sem-hashi", "Recuse os hashis"], ["sacola", "Peça a sacola"], ["dinheiro", "Pague em dinheiro"]]
+        },
+        {
+          "text": "Você vai comer no parque e precisa do recibo para controlar os gastos.",
+          "goals": [["quente", "Peça para esquentar o bentô"], ["sacola", "Peça a sacola"], ["suica", "Pague com o Suica"], ["recibo", "Peça o recibo"]]
+        }
+      ],
+      "nodes": {
+        "esquentar": {
+          "npc": [["いらっしゃいませ。", "いらっしゃいませ。", "Bem-vindo(a)!"], ["お弁当、温めますか。", "おべんとう、あたためますか。", "Quer que esquente o bentô?"]],
+          "task": "Diga se quer que esquentem o bentô.",
+          "replies": [
+            {
+              "say": [["はい、お願いします。", "はい、おねがい します。", "Sim, por favor."], ["温めてください。", "あたためて ください。", "Esquente, por favor."]],
+              "keys": ["あたためて", "温めて"], "weak": ["はい", "おねがい"], "does": "quente", "next": "hashi"
+            },
+            {
+              "say": [["いいえ、大丈夫です。", "いいえ、だいじょうぶ です。", "Não precisa, obrigado(a)."], ["そのままで大丈夫です。", "そのまま で だいじょうぶ です。", "Pode deixar assim mesmo."]],
+              "keys": ["だいじょうぶ", "けっこう", "そのまま", "いりません", "いらない", "いいです", "あたためなくて"], "weak": ["いいえ"], "does": "frio", "next": "hashi"
+            },
+            {
+              "say": [["はい、温めます。", "はい、あたためます。", "Sim, eu esquento."]],
+              "keys": ["あたためます", "温めます"], "odd": true, "does": "quente", "next": "hashi",
+              "note": "温めます quer dizer \"EU esquento\". Quem esquenta é o atendente: responda はい、お願いします。"
+            }
+          ]
+        },
+        "hashi": {
+          "npc": [["お箸はお付けしますか。", "おはし は おつけ しますか。", "Quer hashis?"]],
+          "task": "Diga se quer os hashis.",
+          "replies": [
+            {
+              "say": [["はい、お願いします。", "はい、おねがい します。", "Sim, por favor."], ["はい、一膳お願いします。", "はい、いちぜん おねがい します。", "Sim, um par, por favor."], ["お箸をください。", "おはし を ください。", "Me dê hashis, por favor."]],
+              "keys": ["いちぜん", "にぜん", "おはしをください", "はしをください"], "weak": ["はい", "おねがい"], "does": "hashi", "next": "sacola"
+            },
+            {
+              "say": [["いいえ、大丈夫です。", "いいえ、だいじょうぶ です。", "Não precisa, obrigado(a)."], ["お箸はいりません。", "おはし は いりません。", "Não preciso de hashis."]],
+              "keys": ["だいじょうぶ", "けっこう", "いりません", "いらない", "いいです", "なしで"], "weak": ["いいえ"], "does": "sem-hashi", "next": "sacola"
+            },
+            {
+              "say": [["はい、一本ください。", "はい、いっぽん ください。", "Sim, um palito, por favor."]],
+              "keys": ["いっぽん", "一本", "1本", "にほん", "二本", "2本"], "odd": true, "does": "hashi", "next": "sacola",
+              "note": "Com 本 você conta palitos soltos. Um par de hashis é 一膳 (いちぜん)."
+            }
+          ]
+        },
+        "sacola": {
+          "npc": [["袋はご利用ですか。", "ふくろ は ごりよう ですか。", "Vai precisar de sacola?"]],
+          "task": "Diga se quer sacola (ela é cobrada, uns 3 a 5 ienes).",
+          "replies": [
+            {
+              "say": [["はい、お願いします。", "はい、おねがい します。", "Sim, por favor."], ["袋をください。", "ふくろ を ください。", "Quero uma sacola, por favor."], ["袋を一枚お願いします。", "ふくろ を いちまい おねがい します。", "Uma sacola, por favor."]],
+              "keys": ["ふくろをください", "ふくろください", "いちまい", "一枚", "1枚"], "weak": ["はい", "おねがい"], "does": "sacola", "next": "pontos"
+            },
+            {
+              "say": [["いいえ、大丈夫です。", "いいえ、だいじょうぶ です。", "Não precisa, obrigado(a)."], ["袋はいりません。", "ふくろ は いりません。", "Não preciso de sacola."]],
+              "keys": ["だいじょうぶ", "けっこう", "いりません", "いらない", "いいです", "なしで", "あります", "もっています"], "weak": ["いいえ"], "does": "sem-sacola", "next": "pontos"
+            }
+          ]
+        },
+        "pontos": {
+          "npc": [["ポイントカードはお持ちですか。", "ポイントカード は おもち ですか。", "Tem cartão de pontos?"]],
+          "task": "Diga se você tem cartão de pontos.",
+          "replies": [
+            {
+              "say": [["いいえ、ありません。", "いいえ、ありません。", "Não tenho."], ["いいえ、持っていません。", "いいえ、もって いません。", "Não, não tenho."], ["ないです。", "ない です。", "Não tenho."]],
+              "keys": ["ありません", "もっていません", "もってない", "もってません", "ないです", "だいじょうぶ"], "weak": ["いいえ"], "next": "pagamento"
+            },
+            {
+              "say": [["はい、あります。", "はい、あります。", "Sim, tenho."], ["はい、どうぞ。", "はい、どうぞ。", "Sim, aqui está."]],
+              "keys": ["あります", "もっています", "もってます", "どうぞ", "これです"], "weak": ["はい"], "next": "pagamento",
+              "npc": [["ありがとうございます。", "ありがとうございます。", "Obrigado(a)."]]
+            },
+            {
+              "say": [["いいえ、お持ちじゃないです。", "いいえ、おもち じゃ ない です。", "Não, (eu) não possuo."]],
+              "keys": ["おもちじゃ", "おもちです", "おもちではありません", "お持ちじゃ", "お持ちです"], "odd": true, "next": "pagamento",
+              "note": "お持ち é a forma respeitosa, usada só para os outros. Para você mesmo: 持っています / 持っていません."
+            }
+          ]
+        },
+        "pagamento": {
+          "npc": [["七百二十円になります。", "ななひゃくにじゅうえん に なります。", "Fica 720 ienes."], ["お支払いはどうされますか。", "おしはらい は どう されますか。", "Como vai pagar?"]],
+          "task": "Diga como vai pagar: dinheiro, cartão ou Suica.",
+          "replies": [
+            {
+              "say": [["カードでお願いします。", "カード で おねがい します。", "No cartão, por favor."], ["カードで払えますか。", "カード で はらえますか。", "Posso pagar com cartão?"]],
+              "keys": ["カード", "クレジット"], "does": "cartao", "next": "recibo",
+              "npc": [["カードですね。こちらにお願いします。", "カード です ね。こちら に おねがい します。", "Cartão, certo. Aqui, por favor."]]
+            },
+            {
+              "say": [["現金でお願いします。", "げんきん で おねがい します。", "Em dinheiro, por favor."]],
+              "keys": ["げんきん", "現金"], "does": "dinheiro", "next": "recibo",
+              "npc": [["千円お預かりします。", "せんえん おあずかり します。", "Recebi 1.000 ienes."], ["二百八十円のお返しです。", "にひゃくはちじゅうえん の おかえし です。", "Aqui está o troco, 280 ienes."]]
+            },
+            {
+              "say": [["Suicaでお願いします。", "スイカ で おねがい します。", "No Suica, por favor."]],
+              "keys": ["スイカ", "Suica", "パスモ", "PASMO", "イコカ", "ICOCA", "こうつうけい", "交通系"], "does": "suica", "next": "recibo",
+              "npc": [["こちらにタッチしてください。", "こちら に タッチ して ください。", "Encoste o cartão aqui, por favor."]]
+            },
+            {
+              "say": [["お金でお願いします。", "おかね で おねがい します。", "Com dinheiro, por favor."]],
+              "keys": ["おかね", "お金"], "odd": true, "does": "dinheiro", "next": "recibo",
+              "note": "お金 é dinheiro em geral (cartão também é!). Em espécie é 現金 (げんきん).",
+              "npc": [["現金ですね。千円お預かりします。", "げんきん です ね。せんえん おあずかり します。", "Em espécie, certo. Recebi 1.000 ienes."]]
+            }
+          ]
+        },
+        "recibo": {
+          "npc": [["レシートはご利用ですか。", "レシート は ごりよう ですか。", "Vai querer o recibo?"]],
+          "task": "Diga se quer o recibo.",
+          "replies": [
+            {
+              "say": [["はい、お願いします。", "はい、おねがい します。", "Sim, por favor."], ["レシートをください。", "レシート を ください。", "Me dê o recibo, por favor."]],
+              "keys": ["レシートをください", "レシートください"], "weak": ["はい", "おねがい"], "does": "recibo", "next": "fim"
+            },
+            {
+              "say": [["いいえ、大丈夫です。", "いいえ、だいじょうぶ です。", "Não precisa, obrigado(a)."], ["レシートはいりません。", "レシート は いりません。", "Não preciso do recibo."]],
+              "keys": ["だいじょうぶ", "けっこう", "いりません", "いらない", "いいです"], "weak": ["いいえ"], "next": "fim"
+            }
+          ]
+        },
+        "fim": {
+          "npc": [["ありがとうございました。", "ありがとうございました。", "Muito obrigado(a)!"], ["またお越しくださいませ。", "また おこし くださいませ。", "Volte sempre!"]],
+          "end": "No Japão não é preciso responder ao またお越しくださいませ. Um leve aceno com a cabeça ou どうも já basta."
+        }
+      }
+    },
+
+    {
+      "id": "restaurante",
+      "title": "No restaurante",
+      "icon": "食",
+      "level": "N5",
+      "role": "店員",
+      "scene": "Você entrou num restaurante de bairro. O cardápio tem 唐揚げ定食 (combo de frango frito), ラーメン e カレー.",
+      "start": "entrada",
+      "missions": [
+        {
+          "text": "Você e um amigo querem experimentar o prato mais famoso da casa.",
+          "goals": [["dois", "Diga que são duas pessoas"], ["recomendacao", "Pergunte o que recomendam"], ["karaage", "Peça o karaage teishoku"], ["separado", "Paguem separado"]]
+        },
+        {
+          "text": "Almoço rápido sozinho(a). Você tem alergia a ovo!",
+          "goals": [["um", "Diga que está sozinho(a)"], ["agua", "Peça água"], ["curry", "Peça o curry"], ["ovo", "Avise da alergia a ovo (たまご)"]]
+        },
+        {
+          "text": "Jantar com dois colegas — hoje é por sua conta.",
+          "goals": [["tres", "Diga que são três pessoas"], ["cha", "Peça chá"], ["lamen", "Peça lámen"], ["juntos", "Pague tudo junto"]]
+        }
+      ],
+      "nodes": {
+        "entrada": {
+          "npc": [["いらっしゃいませ！", "いらっしゃいませ！", "Bem-vindos!"], ["何名様ですか。", "なんめいさま ですか。", "Quantas pessoas?"]],
+          "task": "Diga quantas pessoas são (1, 2 ou 3).",
+          "replies": [
+            {
+              "say": [["二人です。", "ふたり です。", "Duas pessoas."]],
+              "keys": ["ふたり", "二人", "2人", "にめい", "二名", "2名"], "does": "dois", "next": "bebida"
+            },
+            {
+              "say": [["一人です。", "ひとり です。", "Uma pessoa."]],
+              "keys": ["ひとり", "一人", "1人", "いちめい", "一名", "1名"], "does": "um", "next": "bebida"
+            },
+            {
+              "say": [["三人です。", "さんにん です。", "Três pessoas."]],
+              "keys": ["さんにん", "三人", "3人", "さんめい", "三名", "3名"], "does": "tres", "next": "bebida"
+            },
+            {
+              "say": [["二つです。", "ふたつ です。", "São duas (coisas)."]],
+              "keys": ["ひとつ", "ふたつ", "みっつ", "一つ", "二つ", "三つ", "1つ", "2つ", "3つ"], "odd": true,
+              "note": "一つ, 二つ, 三つ contam coisas. Pessoas são 一人 (ひとり), 二人 (ふたり), 三人 (さんにん).",
+              "npc": [["えっと…何名様でしょうか。", "えっと…なんめいさま でしょうか。", "Hmm... quantas pessoas seriam?"]]
+            }
+          ]
+        },
+        "bebida": {
+          "npc": [["こちらのお席へどうぞ。", "こちら の おせき へ どうぞ。", "Sentem-se aqui, por favor."], ["お飲み物はいかがですか。", "おのみもの は いかが ですか。", "Gostaria de algo para beber?"]],
+          "task": "Peça algo para beber, ou diga que não precisa.",
+          "replies": [
+            {
+              "say": [["お水をください。", "おみず を ください。", "Água, por favor."], ["お冷をお願いします。", "おひや を おねがい します。", "Água gelada, por favor."]],
+              "keys": ["みず", "水", "おひや", "お冷"], "does": "agua", "next": "pedido"
+            },
+            {
+              "say": [["お茶をください。", "おちゃ を ください。", "Chá, por favor."]],
+              "keys": ["おちゃ", "お茶", "ウーロンちゃ", "ウーロン茶", "りょくちゃ", "緑茶"], "does": "cha", "next": "pedido"
+            },
+            {
+              "say": [["ビールをください。", "ビール を ください。", "Cerveja, por favor."]],
+              "keys": ["ビール"], "next": "pedido"
+            },
+            {
+              "say": [["いいえ、大丈夫です。", "いいえ、だいじょうぶ です。", "Não precisa, obrigado(a)."]],
+              "keys": ["だいじょうぶ", "けっこう", "いりません", "いらない", "いいです"], "weak": ["いいえ"], "next": "pedido"
+            }
+          ]
+        },
+        "pedido": {
+          "npc": [["ご注文はお決まりですか。", "ごちゅうもん は おきまり ですか。", "Já decidiu o pedido?"]],
+          "task": "Peça um prato (唐揚げ定食, ラーメン ou カレー). Se quiser, pergunte antes o que recomendam.",
+          "replies": [
+            {
+              "say": [["おすすめは何ですか。", "おすすめ は なん ですか。", "Qual é a recomendação?"]],
+              "keys": ["おすすめ", "お勧め", "にんき"], "does": "recomendacao",
+              "npc": [["唐揚げ定食が人気です。とてもおいしいですよ。", "からあげていしょく が にんき です。とても おいしい です よ。", "O karaage teishoku faz sucesso. É uma delícia!"]]
+            },
+            {
+              "say": [["唐揚げ定食をお願いします。", "からあげていしょく を おねがい します。", "O karaage teishoku, por favor."], ["唐揚げ定食を二つください。", "からあげていしょく を ふたつ ください。", "Dois karaage teishoku, por favor."]],
+              "keys": ["からあげ", "唐揚げ", "から揚げ", "ていしょく"], "does": "karaage", "next": "alergia"
+            },
+            {
+              "say": [["ラーメンをください。", "ラーメン を ください。", "Lámen, por favor."], ["ラーメンを三つお願いします。", "ラーメン を みっつ おねがい します。", "Três lámens, por favor."]],
+              "keys": ["ラーメン"], "does": "lamen", "next": "alergia"
+            },
+            {
+              "say": [["カレーをお願いします。", "カレー を おねがい します。", "O curry, por favor."]],
+              "keys": ["カレー"], "does": "curry", "next": "alergia"
+            },
+            {
+              "say": [["唐揚げが欲しいです。", "からあげ が ほしい です。", "Eu quero karaage."]],
+              "keys": ["ほしい", "欲しい", "たべたい", "食べたい"], "odd": true,
+              "note": "Para pedir, 〜が欲しいです soa infantil. O natural é 〜をお願いします ou 〜をください.",
+              "npc": [["はい。では、ご注文をどうぞ。", "はい。では、ごちゅうもん を どうぞ。", "Certo. Então, pode fazer o pedido."]]
+            }
+          ]
+        },
+        "alergia": {
+          "npc": [["かしこまりました。", "かしこまりました。", "Certo."], ["アレルギーはありますか。", "アレルギー は ありますか。", "Tem alguma alergia?"]],
+          "task": "Diga se você tem alguma alergia. (ovo = たまご)",
+          "replies": [
+            {
+              "say": [["いいえ、ありません。", "いいえ、ありません。", "Não, não tenho."], ["ないです。", "ない です。", "Não tenho."]],
+              "keys": ["ありません", "ないです", "だいじょうぶ", "とくに"], "weak": ["いいえ"], "next": "conta"
+            },
+            {
+              "say": [["卵のアレルギーがあります。", "たまご の アレルギー が あります。", "Tenho alergia a ovo."], ["卵は食べられません。", "たまご は たべられません。", "Não posso comer ovo."]],
+              "keys": ["たまごのアレルギー", "たまごはたべられません", "たまご", "卵", "玉子"], "does": "ovo", "next": "conta",
+              "npc": [["卵ですね。わかりました。卵なしで作ります。", "たまご です ね。わかりました。たまご なし で つくります。", "Ovo, entendi. Vamos fazer sem ovo."]]
+            },
+            {
+              "say": [["はい、あります。", "はい、あります。", "Sim, tenho."]],
+              "keys": ["あります"], "weak": ["はい"],
+              "npc": [["何のアレルギーですか。", "なん の アレルギー ですか。", "Alergia a quê?"]]
+            }
+          ]
+        },
+        "conta": {
+          "npc": [["お待たせしました。ごゆっくりどうぞ。", "おまたせ しました。ごゆっくり どうぞ。", "Desculpe a espera. Bom apetite!"]],
+          "task": "Você terminou de comer. Chame o atendente e peça a conta.",
+          "replies": [
+            {
+              "say": [["すみません、お会計をお願いします。", "すみません、おかいけい を おねがい します。", "Com licença, a conta, por favor."]],
+              "keys": ["かいけい", "会計", "チェック"], "does": "conta", "next": "dividir"
+            },
+            {
+              "say": [["すみません！", "すみません！", "Com licença!"]],
+              "weak": ["すみません", "おねがい"],
+              "npc": [["はい、何でしょうか。", "はい、なん でしょうか。", "Sim, pois não?"]]
+            },
+            {
+              "say": [["おあいそ、お願いします。", "おあいそ、おねがい します。", "A conta, por favor."]],
+              "keys": ["おあいそ", "お愛想"], "odd": true, "does": "conta", "next": "dividir",
+              "note": "おあいそ é jargão de quem trabalha no restaurante. O cliente diz お会計をお願いします。"
+            }
+          ]
+        },
+        "dividir": {
+          "skip": {"if": "um", "to": "saida"},
+          "npc": [["はい。ご一緒でよろしいですか。", "はい。ごいっしょ で よろしい ですか。", "Certo. Tudo junto?"]],
+          "task": "Diga se vão pagar tudo junto ou separado.",
+          "replies": [
+            {
+              "say": [["はい、一緒でお願いします。", "はい、いっしょ で おねがい します。", "Sim, tudo junto, por favor."]],
+              "keys": ["いっしょ", "一緒"], "weak": ["はい", "おねがい"], "does": "juntos", "next": "saida"
+            },
+            {
+              "say": [["別々でお願いします。", "べつべつ で おねがい します。", "Separado, por favor."]],
+              "keys": ["べつべつ", "別々", "べつで"], "weak": ["いいえ"], "does": "separado", "next": "saida"
+            }
+          ]
+        },
+        "saida": {
+          "npc": [["ありがとうございます。ちょうどお預かりします。", "ありがとうございます。ちょうど おあずかり します。", "Obrigado(a). Valor certinho."]],
+          "task": "Você pagou e está saindo. O que se diz ao sair de um restaurante?",
+          "replies": [
+            {
+              "say": [["ごちそうさまでした。", "ごちそうさま でした。", "Obrigado(a) pela refeição."]],
+              "keys": ["ごちそうさま", "ごちそう様", "ご馳走様"], "next": "fim"
+            },
+            {
+              "say": [["ありがとうございました。おいしかったです。", "ありがとうございました。おいしかった です。", "Muito obrigado(a). Estava gostoso."]],
+              "keys": ["おいしかった", "美味しかった"], "weak": ["ありがとう"], "next": "fim",
+              "note": "Também é gentil! O mais típico ao sair é ごちそうさまでした。"
+            },
+            {
+              "say": [["さようなら。", "さようなら。", "Adeus."]],
+              "keys": ["さようなら", "さよなら", "じゃあね", "またね"], "odd": true, "next": "fim",
+              "note": "さようなら não se usa com atendentes. Ao sair de um restaurante: ごちそうさまでした。"
+            }
+          ]
+        },
+        "fim": {
+          "npc": [["ありがとうございました！", "ありがとうございました！", "Muito obrigado(a)!"]],
+          "end": "No Japão não existe gorjeta. Em muitos restaurantes você leva a comanda (伝票, でんぴょう) até o caixa da entrada para pagar."
+        }
+      }
+    },
+
+    {
+      "id": "prefeitura",
+      "title": "Na prefeitura",
+      "icon": "役",
+      "level": "N4",
+      "role": "職員",
+      "scene": "Você pegou uma senha na prefeitura (市役所) e chegou a sua vez no guichê. É uma das primeiras tarefas de todo intercambista.",
+      "start": "assunto",
+      "missions": [
+        {
+          "text": "Você se mudou para a cidade na semana passada e precisa registrar o endereço.",
+          "goals": [["mudanca", "Diga que quer fazer o registro de endereço (転入届)"], ["documentos", "Entregue os dois documentos"], ["semana", "Diga que se mudou na semana passada"], ["seguro", "Entre no seguro de saúde"]]
+        },
+        {
+          "text": "Você chegou ontem, esqueceu o passaporte e não sabe preencher o formulário.",
+          "goals": [["mudanca", "Diga que quer fazer o registro de endereço (転入届)"], ["sem-passaporte", "Explique que está sem o passaporte"], ["ontem", "Diga que se mudou ontem"], ["ajuda", "Peça ajuda para preencher"]]
+        },
+        {
+          "text": "Você precisa de um 住民票 (certificado de residência) para comprar um celular, e está com pressa.",
+          "goals": [["certificado", "Peça um 住民票 (じゅうみんひょう)"], ["documentos", "Entregue os dois documentos"], ["caneta", "Peça uma caneta emprestada"], ["tempo", "Pergunte quanto tempo demora"]]
+        }
+      ],
+      "nodes": {
+        "assunto": {
+          "npc": [["こんにちは。", "こんにちは。", "Olá."], ["今日はどうされましたか。", "きょう は どう されましたか。", "Em que posso ajudar hoje?"]],
+          "task": "Diga o que você veio fazer.",
+          "replies": [
+            {
+              "say": [["転入届を出したいんですが。", "てんにゅうとどけ を だしたいん です が。", "Quero fazer o registro de endereço."], ["先週引っ越してきました。", "せんしゅう ひっこして きました。", "Me mudei para cá na semana passada."]],
+              "keys": ["てんにゅう", "転入", "ひっこし", "引っ越し", "引越し", "じゅうしょ", "住所"], "does": "mudanca", "next": "documentos"
+            },
+            {
+              "say": [["住民票をください。", "じゅうみんひょう を ください。", "Um certificado de residência, por favor."], ["住民票が欲しいんですが。", "じゅうみんひょう が ほしいん です が。", "Eu gostaria de um certificado de residência."]],
+              "keys": ["じゅうみんひょう", "住民票"], "does": "certificado", "next": "documentos"
+            },
+            {
+              "say": [["国民健康保険に入りたいんですが。", "こくみんけんこうほけん に はいりたいん です が。", "Quero entrar no seguro nacional de saúde."]],
+              "keys": ["ほけん", "保険"], "does": "seguro", "next": "documentos"
+            },
+            {
+              "say": [["転入届を出せ。", "てんにゅうとどけ を だせ。", "Faça o registro de endereço!"]],
+              "keys": ["だせ", "出せ", "しろ"], "odd": true,
+              "note": "出せ é uma ordem, muito rude. Com 〜たいんですが você explica o que quer e deixa o pedido no ar, com educação.",
+              "npc": [["えっと…どのようなご用件でしょうか。", "えっと…どの ような ごようけん でしょうか。", "Hmm... qual seria o assunto?"]]
+            }
+          ]
+        },
+        "documentos": {
+          "npc": [["わかりました。", "わかりました。", "Entendi."], ["在留カードとパスポートをお持ちですか。", "ざいりゅうカード と パスポート を おもち ですか。", "Está com o cartão de residente e o passaporte?"]],
+          "task": "Diga se está com os documentos.",
+          "replies": [
+            {
+              "say": [["はい、これです。", "はい、これ です。", "Sim, aqui estão."], ["はい、持っています。", "はい、もって います。", "Sim, tenho."]],
+              "keys": ["これです", "どうぞ", "あります", "もっています", "もってます"], "weak": ["はい"], "does": "documentos", "next": "quando"
+            },
+            {
+              "say": [["すみません、パスポートを忘れました。", "すみません、パスポート を わすれました。", "Desculpe, esqueci o passaporte."], ["在留カードだけあります。", "ざいりゅうカード だけ あります。", "Só tenho o cartão de residente."]],
+              "keys": ["わすれ", "忘れ", "だけあります", "だけです", "もっていません", "もってない", "もってません", "ありません", "ないです"], "weak": ["いいえ"], "does": "sem-passaporte", "next": "quando",
+              "npc": [["そうですか。在留カードがあれば大丈夫ですよ。", "そう ですか。ざいりゅうカード が あれば だいじょうぶ です よ。", "Entendo. Com o cartão de residente já dá."]]
+            },
+            {
+              "say": [["はい、お持ちです。", "はい、おもち です。", "Sim, (eu) possuo."]],
+              "keys": ["おもちです", "おもちして", "お持ちです"], "odd": true, "does": "documentos", "next": "quando",
+              "note": "お持ち é respeitoso e só vale para os outros. Para você mesmo: 持っています。"
+            }
+          ]
+        },
+        "quando": {
+          "skip": {"unless": "mudanca", "to": "formulario"},
+          "npc": [["いつ引っ越してきましたか。", "いつ ひっこして きましたか。", "Quando você se mudou para cá?"]],
+          "task": "Diga quando se mudou: ontem, semana passada ou mês passado.",
+          "replies": [
+            {
+              "say": [["先週です。", "せんしゅう です。", "Na semana passada."], ["先週引っ越してきました。", "せんしゅう ひっこして きました。", "Me mudei na semana passada."]],
+              "keys": ["せんしゅう", "先週", "いっしゅうかんまえ", "一週間前", "1週間前"], "does": "semana", "next": "formulario"
+            },
+            {
+              "say": [["昨日です。", "きのう です。", "Ontem."], ["昨日来ました。", "きのう きました。", "Cheguei ontem."]],
+              "keys": ["きのう", "昨日"], "does": "ontem", "next": "formulario"
+            },
+            {
+              "say": [["先月です。", "せんげつ です。", "No mês passado."]],
+              "keys": ["せんげつ", "先月"], "next": "formulario",
+              "note": "O prazo do 転入届 é de 14 dias depois da mudança. Passar dele pode dar multa.",
+              "npc": [["そうですか。次は十四日以内に来てくださいね。", "そう ですか。つぎ は じゅうよっか いない に きて ください ね。", "Entendo. Da próxima vez, venha em até 14 dias."]]
+            }
+          ]
+        },
+        "formulario": {
+          "npc": [["では、この紙に名前と住所を書いてください。", "では、この かみ に なまえ と じゅうしょ を かいて ください。", "Então, escreva o nome e o endereço neste papel."]],
+          "task": "Aceite — ou peça antes uma caneta ou ajuda para preencher.",
+          "replies": [
+            {
+              "say": [["はい、わかりました。", "はい、わかりました。", "Sim, entendi."]],
+              "keys": ["わかりました", "分かりました", "かきました", "書きました"], "weak": ["はい"], "next": "seguro"
+            },
+            {
+              "say": [["書き方を教えてください。", "かきかた を おしえて ください。", "Me ensine a preencher, por favor."], ["すみません、書き方がわかりません。", "すみません、かきかた が わかりません。", "Desculpe, não sei como preencher."]],
+              "keys": ["かきかた", "書き方", "おしえて", "教えて", "てつだって", "手伝って"], "does": "ajuda",
+              "npc": [["はい。名前はカタカナで、ここに書いてください。", "はい。なまえ は カタカナ で、ここ に かいて ください。", "Claro. Escreva o nome aqui, em katakana."]]
+            },
+            {
+              "say": [["すみません、ペンを貸してください。", "すみません、ペン を かして ください。", "Com licença, me empresta uma caneta?"], ["ペンを借りてもいいですか。", "ペン を かりて も いい ですか。", "Posso pegar uma caneta emprestada?"]],
+              "keys": ["ペン", "ボールペン"], "does": "caneta",
+              "npc": [["はい、どうぞ。", "はい、どうぞ。", "Claro, aqui está."]]
+            }
+          ]
+        },
+        "seguro": {
+          "skip": {"unless": "mudanca", "to": "espera"},
+          "npc": [["ありがとうございます。国民健康保険にも入りますか。", "ありがとうございます。こくみんけんこうほけん に も はいりますか。", "Obrigado(a). Vai entrar também no seguro nacional de saúde?"]],
+          "task": "Diga se quer entrar no seguro de saúde agora.",
+          "replies": [
+            {
+              "say": [["はい、お願いします。", "はい、おねがい します。", "Sim, por favor."], ["はい、入りたいです。", "はい、はいりたい です。", "Sim, quero entrar."]],
+              "keys": ["はいります", "入ります", "はいりたい", "入りたい"], "weak": ["はい", "おねがい"], "does": "seguro", "next": "espera"
+            },
+            {
+              "say": [["いいえ、今日は大丈夫です。", "いいえ、きょう は だいじょうぶ です。", "Não, hoje não precisa."]],
+              "keys": ["だいじょうぶ", "けっこう", "はいりません", "入りません", "いいです", "またこんど"], "weak": ["いいえ"], "next": "espera",
+              "note": "Quem fica mais de 3 meses no Japão é obrigado a entrar no seguro. Estudantes costumam ter desconto."
+            }
+          ]
+        },
+        "espera": {
+          "npc": [["では、あちらで座って待ってください。", "では、あちら で すわって まって ください。", "Então, sente-se ali e aguarde, por favor."]],
+          "task": "Confirme e agradeça. Se quiser, pergunte antes quanto tempo demora.",
+          "replies": [
+            {
+              "say": [["はい、ありがとうございます。", "はい、ありがとうございます。", "Sim, obrigado(a)."], ["わかりました。", "わかりました。", "Entendi."]],
+              "keys": ["わかりました", "分かりました", "ありがとう"], "weak": ["はい", "おねがい"], "next": "fim"
+            },
+            {
+              "say": [["どのくらいかかりますか。", "どの くらい かかりますか。", "Quanto tempo demora?"], ["何分ぐらいかかりますか。", "なんぷん ぐらい かかりますか。", "Demora uns quantos minutos?"]],
+              "keys": ["どのくらい", "どのぐらい", "どれくらい", "どれぐらい", "なんぷん", "何分", "かかりますか"], "does": "tempo",
+              "npc": [["三十分ぐらいです。", "さんじゅっぷん ぐらい です。", "Uns 30 minutos."]]
+            }
+          ]
+        },
+        "fim": {
+          "npc": [["お待たせしました。こちらです。", "おまたせ しました。こちら です。", "Desculpe a espera. Aqui está."], ["以上で終わりです。", "いじょう で おわり です。", "É tudo, terminamos."]],
+          "end": "Ao registrar o endereço, ele é impresso no verso do seu 在留カード. Confira antes de ir embora e ande sempre com o cartão."
+        }
+      }
+    }
+  ]
+}

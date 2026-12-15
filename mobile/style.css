@@ -639,3 +639,26 @@ rt { font-size: .5em; font-weight: 400; color: var(--muted); letter-spacing: 0; 
 .menu-item.next .menu-icon { background: var(--indigo-soft); color: var(--indigo); }
 .learn-nudge { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .tile-area.spell .word-tile, .tile-area.bank .word-tile.kana { min-width: 52px; font-size: calc(24px * var(--jp-scale)); }
+
+/* ---------- conversas (simulador) ---------- */
+.talk { --talk-npc: #34498c; }
+.talk-mission { display: flex; flex-direction: column; gap: 6px; }
+.talk-goals { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; color: var(--muted); font-size: 14.5px; }
+.talk-goals .done { color: var(--success); font-weight: 600; }
+.talk-log { display: flex; flex-direction: column; gap: 10px; }
+.talk-row { display: flex; align-items: flex-start; gap: 8px; }
+.talk-row.me { justify-content: flex-end; }
+.bubble { min-width: 0; max-width: 80%; background: var(--card); border: 1px solid var(--border); border-radius: 4px 16px 16px 16px; padding: 8px 14px; box-shadow: var(--shadow); }
+.bubble.me { background: var(--indigo-soft); border-color: transparent; border-radius: 16px 4px 16px 16px; }
+.bubble.odd { background: var(--warning-soft); }
+.talk-jp { font-size: calc(19px * var(--jp-scale)); line-height: 1.45; word-break: break-word; }
+.talk-translate { border: 0; background: none; padding: 6px 0 2px; color: var(--indigo); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.talk-natural { text-align: right; font-size: 13.5px; color: var(--muted); }
+.talk-composer { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; }
+.talk-task { font-weight: 700; }
+.talk-inputs { display: flex; align-items: center; gap: 10px; }
+.mic-btn.talk-mic { width: 60px; height: 60px; flex: none; font-size: 26px; }
+.talk-form { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.talk-form .search { flex: 1; min-width: 0; width: 100%; }
+.talk-composer .typing-preview:empty, .talk-composer .speak-status:empty { display: none; }
+.talk-options { display: flex; flex-direction: column; gap: 8px; }

@@ -412,7 +412,7 @@ export function createRunner({ title, generator, onComplete, onExit, exam = null
         h('div.btn-row.center',
           h('button.btn.primary', { type: 'button', onclick: onExit }, 'Concluir'),
           h('button.btn', { type: 'button', onclick: start }, 'Repetir exercícios'))),
-      mistakes.length ? section('Revise o que você errou') : null,
+      ...(mistakes.length ? [section('Revise o que você errou')] : []),
       ...mistakes.map((m) => {
         const q = m.japanese ? `${m.prompt}  ${m.japanese}` : m.prompt;
         return sentenceCard(correctAnswerText(m), '', q + (m.explanation ? '\n' + m.explanation : ''));

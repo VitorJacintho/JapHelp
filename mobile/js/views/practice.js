@@ -17,6 +17,7 @@ export function PracticeView() {
       item('漢', 'Kanji', `${Content.kanji.length} kanji: N5, N4, N3 e placas`, 'kanji'),
       item('語', 'Vocabulário', `${Content.decks.reduce((n, d) => n + d.items.length, 0)} palavras em ${Content.decks.length} decks`, 'vocab'),
       item('話', 'Frases úteis', `${Content.phrases.reduce((n, c) => n + c.phrases.length, 0)} frases para situações reais`, 'phrases'),
+      item('会', 'Conversas', 'Simule o konbini, o restaurante e a prefeitura — com missões', 'talk'),
       item('声', 'Treino de fala', 'Ouvir, gravar, comparar e verificar a pronúncia', 'speak'),
       item('試', 'Simulado JLPT', 'Prova N5 ou N4 com tempo e nota por seção', 'exam'),
       item('練', 'Treinos', 'Conjugação, preços, horas, partículas, ditado e falar no microfone', 'drills'),

@@ -11,7 +11,7 @@ const TABS = [
   ['home', '🏠', 'Início', ['home', 'stats']],
   ['course', '📘', 'Curso', ['course', 'lesson']],
   ['review', '🔁', 'Revisar', ['review']],
-  ['practice', '🎯', 'Praticar', ['practice', 'kana', 'kanji', 'vocab', 'phrases', 'dict', 'speak', 'drills', 'mywords', 'exam']],
+  ['practice', '🎯', 'Praticar', ['practice', 'kana', 'kanji', 'vocab', 'phrases', 'dict', 'speak', 'drills', 'mywords', 'exam', 'talk']],
   ['settings', '⚙️', 'Ajustes', ['settings']],
 ];
 
@@ -31,6 +31,7 @@ const ROUTES = {
   stats: () => V.StatsView(),
   drills: () => V.DrillsView(),
   exam: () => V.ExamView(),
+  talk: (id) => V.TalkView(id),
   mywords: () => V.MyWordsView(),
 };
 

@@ -14,6 +14,7 @@ import { inflect, inflectable, numberKana, priceKana, timeKana, dateKana, number
 import { speechScore, passScore } from '../js/speechmatch.js';
 import { speakingDrill, speakExercise } from '../js/speak.js';
 import { wordGroups, learnSession, kanaLetters, sentenceFor, sentencesUpTo } from '../js/learn.js';
+import { createTalk, matchReply } from '../js/talk.js';
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -136,6 +137,7 @@ test('Furigana: todo o conteúdo com kanji se encaixa', () => {
   }
   for (const d of Content.decks) for (const v of d.items) pairs.push([v.jp, v.reading]);
   for (const v of Content.phraseItems()) pairs.push([v.jp, v.reading]);
+  for (const l of talkLines()) pairs.push([l[0], l[1]]);
   for (const k of Content.kanji) for (const w of k.words) pairs.push([w.jp, w.reading]);
   const withKanji = pairs.filter(([j, r]) => Kana.containsKanji(j) && r && r !== j);
   assert(withKanji.length > 1000, 'conteúdo com kanji não encontrado');
@@ -356,6 +358,7 @@ test('Todo kanji usado no curso está na lista de kanji', () => {
   }
   for (const d of Content.decks) for (const v of d.items) texts.push(v.jp);
   for (const c of Content.phrases) for (const p of c.phrases) texts.push(p[0] || '');
+  for (const l of talkLines()) texts.push(l[0]);
   const missing = new Set();
   for (const t of texts) for (const c of t) if (Kana.isKanji(c) && c !== '々' && !known.has(c)) missing.add(c);
   assert(missing.size === 0, `${missing.size} kanji fora da lista (inclua em Content/kanji_extra.txt): ${[...missing].join('')}`);
@@ -468,6 +471,121 @@ test('Falar: questões geradas têm leitura em kana para conferir', () => {
     if (ex.speakMode === 'say' && ex.japanese) return `"diga em japonês" mostrando a resposta: ${ex.expected}`;
     return null;
   });
+});
+
+// ---------------------------------------------------------------- conversas
+const talkNodes = () => Content.talks.conversations.flatMap((c) => Object.entries(c.nodes).map(([id, node]) => ({ conv: c, id, node, where: `${c.id}/${id}` })));
+function talkLines() {
+  const { repair, miss } = Content.talks;
+  return [miss, ...repair.say, ...repair.npc,
+    ...talkNodes().flatMap(({ node }) => [...node.npc, ...(node.replies || []).flatMap((r) => [...r.say, ...(r.npc || [])])])];
+}
+
+test('Conversas: roteiros sem pontas soltas', () => {
+  assert(Content.talks.conversations.length >= 3, 'conversas não carregaram');
+  const bad = [];
+  for (const { conv, where, node } of talkNodes()) {
+    const ids = new Set(Object.values(conv.nodes).flatMap((n) => (n.replies || []).map((r) => r.does).filter(Boolean)));
+    const target = (to) => { if (!conv.nodes[to]) bad.push(`${where}: etapa "${to}" não existe`); };
+    if (!node.npc?.length) bad.push(`${where}: sem fala`);
+    if (node.skip) { target(node.skip.to); if (!ids.has(node.skip.if || node.skip.unless)) bad.push(`${where}: skip com objetivo desconhecido`); }
+    if (!node.replies) { if (!node.end) bad.push(`${where}: etapa final sem "end"`); continue; }
+    if (!node.task) bad.push(`${where}: sem "task"`);
+    for (const r of node.replies) {
+      if (r.next) target(r.next); else if (!r.npc) bad.push(`${where}: "${r.say[0][0]}" não avança nem tem reação`);
+      if (r.odd && !r.note) bad.push(`${where}: "${r.say[0][0]}" estranha sem explicação`);
+    }
+    for (const m of conv.missions) for (const [g] of m.goals) if (!ids.has(g)) bad.push(`${conv.id}: objetivo "${g}" impossível`);
+  }
+  for (const l of talkLines()) if (l.length !== 3 || l.some((x) => !x)) bad.push('fala incompleta: ' + show(l));
+  assert(bad.length === 0, [...new Set(bad)].slice(0, 8).join('\n    '));
+  return `${Content.talks.conversations.length} conversas, ${talkNodes().length} etapas`;
+});
+
+test('Conversas: toda missão dá 100% e todo caminho chega ao fim', () => {
+  let paths = 0;
+  for (const conv of Content.talks.conversations) {
+    for (const mission of conv.missions) {
+      // percorre todas as respostas que avançam; em cada etapa faz antes as perguntas da missão
+      const wanted = new Set(mission.goals.map(([g]) => g));
+      const run = (choices) => {
+        const t = createTalk(conv, mission, Content.talks);
+        for (const i of choices) {
+          for (const r of t.node.replies.filter((x) => !x.next && !x.odd && wanted.has(x.does))) t.answer(r.say[0][0]);
+          t.answer(t.node.replies.filter((r) => r.next)[i].say[0][0]);
+        }
+        return t;
+      };
+      let best = 0;
+      const walk = (choices) => {
+        assert(choices.length < 20, `${conv.id}: conversa sem fim`);
+        const t = run(choices);
+        if (t.finished) { paths++; best = Math.max(best, t.result().percent); return; }
+        t.node.replies.filter((r) => r.next).forEach((r, i) => {
+          // para não explodir: segue as respostas da missão; sem nenhuma, todas as que levam a lugares diferentes
+          const opts = t.node.replies.filter((x) => x.next);
+          const good = opts.filter((x) => !x.odd && wanted.has(x.does));
+          if (good.length ? good.includes(r) : opts.findIndex((x) => x.next === r.next && !!x.odd === !!r.odd) === i) walk([...choices, i]);
+        });
+      };
+      walk([]);
+      assert(best === 100, `${conv.id}: "${mission.text}" só chega a ${best}%`);
+    }
+  }
+  return `${paths} caminhos`;
+});
+
+test('Conversas: toda frase sugerida é entendida (japonês, kana e romaji)', () => {
+  const list = talkNodes().flatMap(({ where, node }) => (node.replies || []).flatMap((r) => r.say.flatMap(([jp, rd]) =>
+    [jp, rd, Kana.toRomaji(rd)].map((text) => ({ where, node, r, text })))));
+  return cases(list, ({ where, node, r, text }) => {
+    const got = matchReply(node, text, Content.talks.repair);
+    return got === r ? null : `${where}: "${text}" → ${got ? got.say[0][0] : 'não entendeu'} (esperado ${r.say[0][0]})`;
+  });
+});
+
+test('Conversas: respostas livres', () => cases([
+  // [conversa/etapa, o que a pessoa disse, objetivo esperado ('?' = pedir para repetir, '' = outra resposta, null = não entender)]
+  ['konbini/esquentar', 'はい', 'quente'], ['konbini/esquentar', 'お願いします', 'quente'], ['konbini/esquentar', 'はい大丈夫です', 'frio'],
+  ['konbini/esquentar', 'onegai shimasu', 'quente'], ['konbini/esquentar', 'そのままでお願いします', 'frio'], ['konbini/esquentar', '結構です', 'frio'],
+  ['konbini/hashi', '一膳お願いします', 'hashi'], ['konbini/hashi', 'なしでお願いします', 'sem-hashi'],
+  ['konbini/sacola', '袋はいりません', 'sem-sacola'], ['konbini/sacola', 'ふくろはいりません', 'sem-sacola'], ['konbini/sacola', 'fukuro wa irimasen', 'sem-sacola'],
+  ['konbini/sacola', '1枚ください', 'sacola'], ['konbini/sacola', '持っています', 'sem-sacola'], ['konbini/sacola', 'ゆっくりお願いします', '?'], ['konbini/sacola', 'もう一度お願いします', '?'],
+  ['konbini/pagamento', 'クレジットカードで', 'cartao'], ['konbini/pagamento', 'kaado de', 'cartao'], ['konbini/pagamento', 'スイカで', 'suica'],
+  ['konbini/pagamento', 'Suica', 'suica'], ['konbini/pagamento', '現金', 'dinheiro'], ['konbini/pagamento', 'ねこがすきです', null],
+  ['restaurante/entrada', '2人です', 'dois'], ['restaurante/entrada', '１人', 'um'], ['restaurante/entrada', 'さんにん', 'tres'], ['restaurante/entrada', '三人でお願いします', 'tres'],
+  ['restaurante/bebida', 'お水お願いします', 'agua'], ['restaurante/bebida', '水', 'agua'], ['restaurante/bebida', '緑茶をください', 'cha'],
+  ['restaurante/pedido', 'おすすめは', 'recomendacao'], ['restaurante/pedido', '唐揚げ定食二つください', 'karaage'], ['restaurante/pedido', 'raamen kudasai', 'lamen'],
+  ['restaurante/alergia', 'アレルギーはありません', ''], ['restaurante/alergia', '卵アレルギーです', 'ovo'], ['restaurante/alergia', 'たまごがだめです', 'ovo'],
+  ['restaurante/conta', 'お会計', 'conta'], ['restaurante/dividir', '別々で', 'separado'], ['restaurante/dividir', '一緒に', 'juntos'],
+  ['prefeitura/assunto', '引っ越しました', 'mudanca'], ['prefeitura/assunto', '引っ越してきました', 'mudanca'], ['prefeitura/assunto', '住民票お願いします', 'certificado'],
+  ['prefeitura/documentos', 'パスポートは持っていません', 'sem-passaporte'], ['prefeitura/documentos', 'はい、持ってます', 'documentos'],
+  ['prefeitura/quando', '先週来ました', 'semana'], ['prefeitura/quando', '昨日引っ越してきました', 'ontem'], ['prefeitura/quando', 'kinou', 'ontem'],
+  ['prefeitura/formulario', '書き方がわからないです', 'ajuda'], ['prefeitura/formulario', 'ペンありますか', 'caneta'], ['prefeitura/formulario', 'わかりません', '?'],
+  ['prefeitura/espera', '何分かかりますか', 'tempo'], ['prefeitura/espera', 'どれくらいですか', 'tempo'],
+], ([where, text, want]) => {
+  const { node } = talkNodes().find((n) => n.where === where);
+  const r = matchReply(node, text, Content.talks.repair);
+  const got = r === Content.talks.repair ? '?' : r ? r.does || '' : null;
+  return got === want && !r?.odd ? null : `${where}: "${text}" → ${show(got)}${r?.odd ? ' (estranha)' : ''} (esperado ${show(want)})`;
+}));
+
+test('Conversas: nota, ajuda e pedido de repetição', () => {
+  const conv = Content.talks.conversations.find((c) => c.id === 'konbini');
+  const t = createTalk(conv, conv.missions[0], Content.talks);
+  assert(t.answer('ねこがすきです').kind === 'miss' && t.misses === 1, 'deveria não entender');
+  const rep = t.answer('もう一度お願いします');
+  assert(rep.kind === 'repair' && rep.npc.at(-1) === t.node.npc.at(-1) && t.nodeId === 'esquentar', 'repetir não deve avançar');
+  t.answer('はい、お願いします', { helped: true });
+  t.answer('一本ください');
+  assert(t.nodeId === 'sacola' && t.turns.length === 2, 'etapa: ' + t.nodeId);
+  const r = t.result();
+  assert(r.own === 0 && r.goals === 2 && r.percent === Math.round(100 * (0.6 * 0.5 + 0.4 * 0.5)), 'nota: ' + show(r));
+  // sozinho no restaurante: ninguém pergunta "tudo junto?"
+  const rest = Content.talks.conversations.find((c) => c.id === 'restaurante');
+  const u = createTalk(rest, rest.missions[1], Content.talks);
+  for (const x of ['一人です', 'お水をください', 'カレーをください', '卵アレルギーです', 'お会計お願いします']) u.answer(x);
+  assert(u.nodeId === 'saida', 'sozinho foi para ' + u.nodeId);
 });
 
 // ---------------------------------------------------------------- modo offline
