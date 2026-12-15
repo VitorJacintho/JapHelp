@@ -662,3 +662,54 @@ rt { font-size: .5em; font-weight: 400; color: var(--muted); letter-spacing: 0; 
 .talk-form .search { flex: 1; min-width: 0; width: 100%; }
 .talk-composer .typing-preview:empty, .talk-composer .speak-status:empty { display: none; }
 .talk-options { display: flex; flex-direction: column; gap: 8px; }
+
+/* ---------- minha viagem ---------- */
+.trip-count { display: flex; align-items: center; gap: 14px; }
+.trip-days { font-size: 40px; font-weight: 800; line-height: 1; color: var(--accent); flex: none; }
+.trip-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.trip-line { display: flex; flex-direction: column; gap: 14px; }
+.trip-phase { display: flex; gap: 12px; align-items: flex-start; }
+.trip-phase > div { display: flex; flex-direction: column; min-width: 0; }
+.trip-dot { width: 14px; height: 14px; margin-top: 5px; flex: none; border-radius: 50%; background: var(--mc); }
+.trip-checks-head { display: flex; justify-content: space-between; align-items: baseline; }
+.trip-checks { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.trip-check { padding: 12px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.trip-check + .trip-check { border-top: 1px solid var(--border); }
+.trip-check label { display: flex; gap: 12px; width: 100%; cursor: pointer; }
+.trip-check input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: var(--success); }
+.trip-check label > span { flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: 10px; }
+.trip-item { font-weight: 600; }
+.trip-when { color: var(--muted); flex: none; white-space: nowrap; padding-top: 2px; }
+.trip-when.late { color: var(--accent); font-weight: 700; }
+.trip-check > p, .trip-check > .btn { margin-left: 34px; }
+.trip-check.done .trip-item { color: var(--muted); text-decoration: line-through; }
+.trip-check.done > p, .trip-check.done > .btn { display: none; }
+.trip-home { width: 100%; }
+
+/* ---------- formulários ---------- */
+.form-facts summary { font-weight: 700; cursor: pointer; }
+.form-facts dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0 0; font-size: 14.5px; }
+.form-facts dt { color: var(--muted); }
+.form-facts dd { margin: 0; font-weight: 600; min-width: 0; }
+.form-paper { background: var(--card); border: 2px solid var(--muted); border-radius: 6px; overflow: hidden; }
+.form-title { text-align: center; font-size: calc(22px * var(--jp-scale)); font-weight: 700; letter-spacing: .08em; padding: 12px; }
+.form-field { border-top: 1px solid var(--border); border-left: 4px solid transparent; padding: 12px 14px 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+.form-field.good { border-left-color: var(--success); }
+.form-field.bad { border-left-color: var(--error); }
+.form-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.form-label { border: 0; border-bottom: 1px dashed var(--muted); background: none; color: inherit; padding: 4px 0; font-family: var(--font-jp); font-size: calc(17px * var(--jp-scale)); font-weight: 700; text-align: left; cursor: pointer; }
+.form-meaning { font-size: 14px; color: var(--indigo); }
+.form-date { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.form-date .select { width: auto; padding: 8px 4px; }
+.form-date .num { width: 42px; padding: 6px 2px; }
+.form-date .select + .num { width: 58px; }
+.form-line { min-height: 54px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+.form-tile, .form-option { font-size: calc(17px * var(--jp-scale)); font-family: var(--font-jp); border-radius: 12px; color: inherit; min-height: 44px; text-align: left; }
+.form-option { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; }
+.form-opt-pt { color: var(--muted); font: 400 13px var(--font); }
+.form-feedback { font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.form-feedback:empty, .form-field .typing-preview:empty, .name-kana:empty { display: none; }
+.form-field.good .form-feedback strong { color: var(--success); }
+.form-field.bad .form-feedback strong { color: var(--error); }
+.name-kana { display: flex; flex-direction: column; gap: 8px; }
+.name-big { font-size: calc(28px * var(--jp-scale)); font-weight: 700; font-family: var(--font-jp); word-break: break-word; }

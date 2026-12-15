@@ -18,6 +18,9 @@ import { createTalk, matchReply } from '../js/talk.js';
 import { COUNTERS, countersDrill, counterExercise, counterKana, counterLabel, counterReadings, maxNumber, wrongReadings } from '../js/counters.js';
 import { ADVANCED, KEIGO, advancedDrill, advancedExercise, advancedForms, advancedWords, keigoDrill, keigoExercise } from '../js/advanced.js';
 import { LOOKALIKES, SOUND_PAIRS, katakanaWords, misspellings, pairsDrill, soundExercise } from '../js/pairs.js';
+import { CHECKLIST, buildPlan, dayString, nextCheck, parseDay } from '../js/trip.js';
+import { FORMS, FORM_WORDS, INSTRUCTIONS, ageOf, answerText, dateExercise, dateJp, formWordExercise, formsDrill, gradeField, instructionExercise, kanaFieldExercise, makePerson, toEra } from '../js/forms.js';
+import { nameToKatakana } from '../js/katakana-name.js';
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -484,7 +487,7 @@ function badQuestion(ex, min = 3) {
   if (ex.type === 'typing') {
     const own = ex.accepted[0];
     if (!own || !Kana.isAllKana(own)) return `resposta não está em kana: ${own}`;
-    return Kana.compare(Kana.toRomaji(own), own) === 'wrong' ? `não dá para digitar em romaji: ${own}` : null;
+    return ex.accepted.every((a) => Kana.compare(Kana.toRomaji(own), a) === 'wrong') ? `não dá para digitar em romaji: ${own}` : null;
   }
   if (ex.options.length < min || new Set(ex.options).size !== ex.options.length) return `opções ruins: ${ex.prompt} ${show(ex.options)}`;
   if (!(ex.answer >= 0) || !ex.options[ex.answer]) return `sem a resposta certa: ${ex.prompt}`;
@@ -605,6 +608,122 @@ test('Treinos novos: rodadas completas', () => {
     }
   }
   return `${total} questões`;
+});
+
+// ---------------------------------------------------------------- minha viagem
+const planFor = (days, pace = 5, done = new Set()) => {
+  const now = new Date(2026, 11, 15);
+  const date = new Date(2026, 11, 15 + days);
+  return buildPlan({ Date: dayString(date), Pace: pace }, { isDone: (id) => done.has(id), now });
+};
+test('Minha viagem: datas e contagem', () => {
+  assert(parseDay('2027-02-30') === null && parseDay('') === null && parseDay('abc') === null, 'aceitou data inválida');
+  const d = parseDay('2027-03-28');
+  assert(d.getDate() === 28 && d.getMonth() === 2 && dayString(d) === '2027-03-28', 'data trocou de dia');
+  assert(planFor(43).days === 43 && planFor(1).days === 1 && planFor(0).days === 0 && planFor(-5).days === -5, 'contagem de dias');
+  assert(buildPlan(null) === null && buildPlan({ Date: 'x' }) === null, 'sem data não deve haver plano');
+});
+test('Minha viagem: o plano cabe no prazo e prioriza Vida no Japão', () => cases(
+  [1, 2, 3, 7, 10, 14, 20, 21, 30, 45, 60, 90, 180, 400].flatMap((d) => [3, 5, 7, 14].map((p) => [d, p])), ([days, pace]) => {
+    const p = planFor(days, pace);
+    const where = `${days} dias, ${pace}/semana`;
+    const ids = p.items.map((it) => it.lesson.id);
+    if (!ids.length || new Set(ids).size !== ids.length) return `${where}: lições ${ids.length}`;
+    const limit = p.review ? p.review.from : p.date;
+    if (p.items.some((it, i) => it.due >= limit || (i && it.due < p.items[i - 1].due))) return `${where}: data fora do prazo ou fora de ordem`;
+    if (p.phases.reduce((n, f) => n + f.lessons.length, 0) !== ids.length) return `${where}: etapas não somam`;
+    if (ids.length + p.cut !== Content.allLessons.length) return `${where}: lições sumiram`;
+    // só entram lições dos níveis 2 em diante quando toda a Vida no Japão já coube
+    if (p.lifeCut && ids.some((id) => /^n[23457]-/.test(id))) return `${where}: lição menos urgente no lugar de Vida no Japão`;
+    if (p.lifeCut && p.neededPace <= pace) return `${where}: ritmo sugerido (${p.neededPace}) não resolve`;
+    if (p.lifeCut && planFor(days, 14).lifeCut === 0 && p.neededPace > 14) return `${where}: ritmo sugerido exagerado`;
+    return null;
+  }));
+test('Minha viagem: lições feitas saem do plano; depois do embarque, Vida no Japão primeiro', () => {
+  const first = planFor(60).items[0].lesson.id;
+  assert(first === 'n0-01', 'começo: ' + first);
+  assert(!planFor(60, 5, new Set([first])).items.some((it) => it.lesson.id === first), 'lição feita continua no plano');
+  assert(planFor(60, 5, new Set(Content.allLessons.map((l) => l.id))).items.length === 0, 'tudo feito e ainda há lições');
+  assert(planFor(-3).items[0].lesson.id === 'n6-01', 'depois do embarque: ' + planFor(-3).items[0].lesson.id);
+});
+test('Minha viagem: preparativo da vez', () => {
+  const now = new Date(2026, 11, 15);
+  const id = (days, done = {}) => nextCheck({ Date: dayString(new Date(2026, 11, 15 + days)), Checks: done }, now)?.id ?? null;
+  assert(id(200) === null, 'cedo demais: ' + id(200));
+  assert(id(50) === 'passaporte' && id(50, { passaporte: 1 }) === 'visto', 'antes do embarque');
+  assert(id(0) === 'zairyu' && id(-5) === 'zairyu' && id(-5, { zairyu: 1, arubaito: 1 }) === 'prefeitura', 'depois do embarque: ' + id(-5));
+});
+test('Minha viagem: preparativos e telas ligadas existem', () => {
+  const routes = new Set(['forms', 'phrases', 'settings']);
+  const ok = (r) => routes.has(r) || (r.startsWith('lesson/') && Content.findLesson(r.slice(7))) || (r.startsWith('talk/') && Content.talks.conversations.some((c) => c.id === r.slice(5)))
+    || (r.startsWith('forms/') && FORMS.some((f) => f.id === r.slice(6)));
+  const bad = CHECKLIST.filter((c) => c.link && !ok(c.link[1])).map((c) => c.link[1]);
+  assert(bad.length === 0, 'link quebrado: ' + bad);
+  assert(new Set(CHECKLIST.map((c) => c.id)).size === CHECKLIST.length, 'id repetido');
+  assert(CHECKLIST.every((c, i) => !i || c.before <= CHECKLIST[i - 1].before), 'lista fora de ordem');
+});
+
+// ---------------------------------------------------------------- formulários
+test('Formulários: calendário japonês', () => cases([
+  [2019, 4, 30, '平成31年4月30日'], [2019, 5, 1, '令和1年5月1日'], [2026, 12, 15, '令和8年12月15日'], [2003, 3, 5, '平成15年3月5日'], [1989, 1, 7, '昭和64年1月7日'], [1989, 1, 8, '平成1年1月8日'],
+], ([y, m, d, want]) => (dateJp({ y, m, d }, true) === want ? null : `${y}-${m}-${d} → ${dateJp({ y, m, d }, true)} (esperado ${want})`)));
+
+test('Formulários: a resposta certa passa, em branco e trocada não', () => {
+  const right = (f) => ({ date: () => { const e = f.era ? toEra(f.value) : { era: '西暦', year: f.value.y }; return { era: e.era, y: String(e.year), m: String(f.value.m), d: String(f.value.d) }; },
+    order: () => f.tiles.map((t) => t[0]), multi: () => [...f.answers].reverse() }[f.kind] || (() => f.answer))();
+  const list = FORMS.flatMap((form) => Array.from({ length: 40 }, () => [form, makePerson()]));
+  let n = 0;
+  cases(list, ([form, p]) => {
+    const fields = form.fields(p);
+    if (new Set(fields.map((f) => f.key)).size !== fields.length) return `${form.id}: campo repetido`;
+    if (/undefined|null|NaN/.test(form.scene(p) + show(form.facts(p)) + show(fields.map((f) => [f.label, f.options || [], f.tiles || [], f.tip, answerText(f)])))) return `${form.id}: texto quebrado`;
+    for (const f of fields) {
+      n++;
+      const where = `${form.id}/${f.key}`;
+      if (!gradeField(f, right(f)).ok) return `${where}: resposta certa reprovada ${show(right(f))}`;
+      for (const blank of [undefined, { date: {}, order: [], multi: [] }[f.kind] ?? '']) if (gradeField(f, blank).ok) return `${where}: aceitou em branco`;
+      if (f.kind === 'choice' && f.options.filter((o) => o[0] === f.answer).length !== 1) return `${where}: opções ${show(f.options)}`;
+      if (f.kind === 'multi' && f.answers.some((a) => !f.options.some((o) => o[0] === a))) return `${where}: sintoma sem opção`;
+      if (f.kind === 'order' && gradeField(f, [...f.tiles].reverse().map((t) => t[0])).ok) return `${where}: aceitou a ordem brasileira`;
+      for (const [jp, rd] of [f.label, ...(f.options || []), ...(f.tiles || [])]) if (rd && Kana.containsKanji(rd)) return `${where}: leitura com kanji ${rd}`;
+      for (const [jp, rd] of [...(f.options || []), ...(f.tiles || [])]) if (rd && Kana.containsKanji(jp) && !alignFurigana(jp, rd)) return `${where}: furigana não encaixa ${jp} ${rd}`;
+    }
+    return null;
+  });
+  return `${n} campos`;
+});
+test('Formulários: erros típicos são explicados', () => {
+  const p = { ...makePerson(), surname: ['SOUZA', ['ソウザ', 'スーザ']], given: ['LUCAS', ['ルーカス']], birth: { y: 2003, m: 3, d: 5 }, today: { y: 2026, m: 3, d: 4 } };
+  const field = (id, key) => FORMS.find((f) => f.id === id).fields(p).find((f) => f.key === key);
+  const kata = field('banco', 'furigana');
+  const hira = field('clinica', 'furigana');
+  for (const ok of ['ソウザ ルーカス', 'スーザ・ルカス', 'ｿｳｻﾞ ﾙｰｶｽ', 'ソウザルーカス']) assert(gradeField(kata, ok).ok, 'reprovou ' + ok);
+  assert(gradeField(kata, 'そうざ るーかす').note?.includes('katakana'), 'hiragana no campo フリガナ');
+  assert(gradeField(hira, 'ソウザ ルーカス').note?.includes('hiragana'), 'katakana no campo ふりがな');
+  assert(gradeField(hira, 'そうざ るーかす').ok, 'reprovou hiragana certo');
+  assert(gradeField(kata, 'ルーカス ソウザ').note?.includes('sobrenome'), 'nome na ordem brasileira');
+  const name = field('banco', 'nome');
+  assert(gradeField(name, 'souza  lucas').ok && gradeField(name, 'Lucas Souza').note?.includes('sobrenome'), 'nome em letras latinas');
+  const birth = field('banco', 'nascimento');
+  assert(gradeField(birth, { era: '平成', y: '2003', m: '3', d: '5' }).note?.includes('calendário'), 'ano ocidental no campo japonês');
+  assert(gradeField(birth, { era: '平成', y: '15', m: '5', d: '3' }).note?.includes('mês'), 'dia e mês trocados');
+  assert(gradeField(field('banco', 'telefone'), p.phone.replace(/-/g, '')).ok, 'telefone sem traços');
+  assert(ageOf(p) === 22 && ageOf({ ...p, today: { y: 2026, m: 3, d: 5 } }) === 23, 'idade');
+});
+test('Formulários: nome em katakana', () => cases([
+  ['Ana Souza', 'アナ ソウザ'], ['João', 'ジョアン'], ['Conceição', 'コンセイサン'], ['Carvalho', 'カルバリョ'], ['Guilherme', 'ギリェルメ'], ['Henrique', 'エンリケ'], ['Beatriz', 'ベアトリス'],
+  ['Araújo', 'アラウジョ'], ['Gonçalves', 'ゴンサルベス'], ['Rodrigues', 'ロドリゲス'], ['Isabela', 'イザベラ'], ['Jéssica', 'ジェシカ'], ['Thiago', 'チアゴ'], ['Vitor', 'ビトル'], ['Pereira', 'ペレイラ'],
+  ['Luiz', 'ルイス'], ['Matheus', 'マテウス'], ['Alexandre', 'アレシャンドレ'], ['Enzo', 'エンゾ'], ['Rafael', 'ラファエル'], ['Giovana', 'ジオバナ'], ['Chagas', 'シャガス'], ['Lucas Lima', 'ルーカス リマ'], ['Cunha', 'クニャ'], ['Ferreira', 'フェレイラ'],
+], ([name, want]) => (nameToKatakana(name) === want ? null : `${name} → ${nameToKatakana(name)} (esperado ${want})`)));
+test('Formulários: qualquer nome vira só katakana', () => cases(
+  ['Wagner', 'Yasmin', 'Kauã', "D'Ávila", 'Ximenes', 'Magalhães', 'Simões', 'Pacheco', 'Queiroz', 'Max', 'Hugo', 'Assunção', 'Muniz-Costa', 'Zoë', 'Sthefany', 'constructor', '123', ''],
+  (n) => { const k = nameToKatakana(n); return k === '' ? (/[a-z]/i.test(n) ? `${n} → vazio` : null) : [...k].every((c) => Kana.isKatakana(c) || c === ' ') ? null : `${n} → ${k}`; }));
+test('Formulários: treino de palavras de ficha', () => {
+  const list = [...FORM_WORDS.flatMap((w) => ['meaning', 'field', 'type'].map((m) => formWordExercise(w, m))), ...INSTRUCTIONS.map(instructionExercise),
+    ...Array.from({ length: 200 }, () => dateExercise()), ...Array.from({ length: 100 }, () => kanaFieldExercise()), ...Array.from({ length: 20 }, () => formsDrill(12)).flat()];
+  cases(list, (ex) => badQuestion(ex, 4));
+  cases([...INSTRUCTIONS, ...FORM_WORDS], ([jp, rd]) => (!Kana.containsKanji(jp) || alignFurigana(jp, rd) ? null : `furigana não encaixa: ${jp}`));
+  return `${list.length} questões`;
 });
 
 // ---------------------------------------------------------------- conversas

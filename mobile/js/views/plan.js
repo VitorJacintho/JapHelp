@@ -6,6 +6,8 @@ import { openTracing } from '../trace.js';
 import * as Drills from '../drills.js';
 import { countersDrill } from '../counters.js';
 import { pairsDrill } from '../pairs.js';
+import { Trip } from '../trip.js';
+import { formsDrill } from '../forms.js';
 import { App } from '../app.js';
 
 const KEY = 'japhelp.plano.v1'; // só deste aparelho: { date, drill, write }
@@ -30,6 +32,7 @@ const DRILLS = [
   ['Ditado', () => Drills.dictationDrill(8)],
   ['Contadores', () => countersDrill(10)],
   ['Pares parecidos', () => pairsDrill(10)],
+  ['Palavras de ficha', () => formsDrill(10)],
 ];
 
 const dayNumber = () => Math.floor(today() / 86400000);
@@ -55,7 +58,7 @@ export function dailyPlan() {
   const d = Store.data;
   const due = Store.dueCount;
   const hasSrs = Object.keys(d.Srs).length > 0;
-  const next = Content.nextRecommended();
+  const next = Trip.nextLesson();
   const lessonDone = Object.values(d.Lessons).some((l) => (l.LastDate || '').startsWith(todayKey()));
   const [drillName, drillGen] = DRILLS[dayNumber() % DRILLS.length];
   const kanji = writingSet(5);

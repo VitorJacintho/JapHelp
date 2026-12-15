@@ -28,6 +28,8 @@ const EMPTY = () => ({
   KanjiGroupsDone: [],
   SpeakingBest: {},
   Talks: {}, // só no celular: conversas simuladas { id: { Best, Count } }
+  Forms: {}, // só no celular: formulários { id: { Best, Count } }
+  Trip: null, // só no celular: Minha viagem { Date: 'aaaa-mm-dd', Pace, Checks: { id: data } }
   VocabDecksDone: [],
   Xp: 0,
   Streak: 0,
@@ -92,6 +94,9 @@ export const Store = {
     const d = normalize(JSON.parse(text.replace(/^﻿/, '')));
     // mantém as preferências de voz deste aparelho
     d.Settings.WebVoice = this.data.Settings.WebVoice;
+    // o PC não guarda o que só existe no celular: não apaga ao importar um arquivo de lá
+    d.Trip ??= this.data.Trip;
+    for (const k of ['Talks', 'Forms']) if (Object.keys(d[k]).length === 0) d[k] = this.data[k];
     this.data = d;
     this.checkStreakBroken();
     this.save();
@@ -206,7 +211,8 @@ function normalize(d) {
   const e = EMPTY();
   const out = { ...e, ...(d || {}) };
   out.Settings = { ...DEFAULT_SETTINGS(), ...(d?.Settings || {}) };
-  for (const k of ['Lessons', 'Srs', 'DailyXp', 'Mistakes', 'SpeakingBest', 'Talks']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
+  for (const k of ['Lessons', 'Srs', 'DailyXp', 'Mistakes', 'SpeakingBest', 'Talks', 'Forms']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
   for (const k of ['KanjiGroupsDone', 'VocabDecksDone']) if (!Array.isArray(out[k])) out[k] = [];
+  out.Trip = out.Trip && typeof out.Trip === 'object' ? { ...out.Trip, Checks: { ...(out.Trip.Checks || {}) } } : null;
   return out;
 }

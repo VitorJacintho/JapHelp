@@ -16,3 +16,5 @@ export { DrillsView } from './drills.js';
 export { MyWordsView } from './mywords.js';
 export { ExamView } from './exam.js';
 export { TalkView } from './talk.js';
+export { TripView } from './trip.js';
+export { FormsView } from './forms.js';

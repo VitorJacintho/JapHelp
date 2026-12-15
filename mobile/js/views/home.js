@@ -7,6 +7,8 @@ import { h, infoBox, progressBar, section, statTile, lessonCard, toast } from '.
 import { COLORS, page } from './common.js';
 import { Backup } from '../backup.js';
 import { dailyPlan } from './plan.js';
+import { tripCard } from './trip.js';
+import { Trip } from '../trip.js';
 import { App } from '../app.js';
 
 export function HomeView() {
@@ -17,7 +19,7 @@ export function HomeView() {
   const total = Content.allLessons.length;
   const todayXp = Store.todayXp;
   const goal = Math.max(10, d.Settings.DailyGoalXp);
-  const next = Content.nextRecommended();
+  const next = Trip.nextLesson();
   const due = Store.dueCount;
   const weak = Object.keys(d.Mistakes).length;
 
@@ -35,15 +37,17 @@ export function HomeView() {
     h('button.btn.wide.stats-link', { type: 'button', onclick: () => App.go('stats') }, '📊 Ver estatísticas e revisões da semana'),
     App.installPrompt ? h('button.btn.install', { type: 'button', onclick: () => App.install() }, '📲 Instalar o JapHelp no celular') : null,
     Backup.shouldRemind ? backupReminder() : null,
+    tripCard(),
     dailyPlan(),
-    next ? [section('Continuar de onde parou'), lessonCard(next, { wide: true, onclick: () => App.go(`lesson/${next.id}`) })]
+    next ? [section(Trip.active ? 'Próxima lição da viagem' : 'Continuar de onde parou'), lessonCard(next, { wide: true, onclick: () => App.go(`lesson/${next.id}`) })]
       : total > 0 ? infoBox('Você concluiu todas as lições! 🎌 Continue revisando no SRS e praticando kanji e frases. おめでとう！', 'success') : null,
     section('Prática rápida'),
     h('div.quick',
       h('button.btn.success', { type: 'button', onclick: () => App.go('review') }, `🔁 Revisar agora (${due})`),
       h('button.btn', { type: 'button', disabled: weak === 0, onclick: startWeakSpots }, `🎯 Pontos fracos (${weak})`),
       h('button.btn', { type: 'button', onclick: () => App.go('kana') }, 'あ Quiz de kana'),
-      h('button.btn', { type: 'button', onclick: () => App.go('phrases') }, '💬 Frases do dia a dia')),
+      h('button.btn', { type: 'button', onclick: () => App.go('phrases') }, '💬 Frases do dia a dia'),
+      Trip.active ? null : h('button.btn', { type: 'button', onclick: () => App.go('trip') }, '✈️ Minha viagem')),
     Content.tips.length ? infoBox('💡 Dica do dia: ' + Content.tips[dayOfYear() % Content.tips.length], 'tip') : null,
     Speech.available && !Speech.hasJapaneseVoice && Speech.allVoices.length > 0
       ? infoBox('🔇 Nenhuma voz japonesa encontrada neste aparelho. Instale em Ajustes do sistema → Idioma → Texto para fala (Android: "Serviços de fala do Google" → instalar dados de voz → Japonês; iPhone: Acessibilidade → Conteúdo Falado → Vozes → Japonês).', 'error')

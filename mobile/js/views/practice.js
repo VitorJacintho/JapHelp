@@ -1,6 +1,7 @@
 // Menu Praticar.
 import { Content } from '../content.js';
 import { Store } from '../store.js';
+import { Trip, countdown } from '../trip.js';
 import { h } from '../ui.js';
 import { page, title } from './common.js';
 import { startWeakSpots } from './home.js';
@@ -13,11 +14,13 @@ export function PracticeView() {
   return page(
     ...title('Praticar'),
     h('div.menu',
+      item('旅', 'Minha viagem', Trip.active ? countdown(Trip.plan().days) : 'Plano de estudo até o embarque e lista de preparativos', 'trip'),
       item('あ', 'Hiragana & Katakana', 'Tabelas, quiz e escrita por traçado', 'kana'),
       item('漢', 'Kanji', `${Content.kanji.length} kanji: N5, N4, N3 e placas`, 'kanji'),
       item('語', 'Vocabulário', `${Content.decks.reduce((n, d) => n + d.items.length, 0)} palavras em ${Content.decks.length} decks`, 'vocab'),
       item('話', 'Frases úteis', `${Content.phrases.reduce((n, c) => n + c.phrases.length, 0)} frases para situações reais`, 'phrases'),
       item('会', 'Conversas', 'Simule o konbini, o restaurante e a prefeitura — com missões', 'talk'),
+      item('書', 'Formulários', 'Preencha fichas da prefeitura, do banco, da clínica e o currículo', 'forms'),
       item('声', 'Treino de fala', 'Ouvir, gravar, comparar e verificar a pronúncia', 'speak'),
       item('試', 'Simulado JLPT', 'Prova N5 ou N4 com tempo e nota por seção', 'exam'),
       item('練', 'Treinos', 'Conjugação, keigo, contadores, pares parecidos, números, partículas, ditado e fala', 'drills'),
