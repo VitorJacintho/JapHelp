@@ -5,7 +5,8 @@ import { Speech, Practice } from './speech.js';
 import { shuffle, correctAnswerText } from './exercises.js';
 import { Mic } from './speak.js';
 import { passScore } from './speechmatch.js';
-import { h, icons, infoBox, jpBlock, sentenceCard, section, jpSpan, toast } from './ui.js';
+import { h, icons, infoBox, jpBlock, sentenceCard, section, jpSpan, pitchMark, toast } from './ui.js';
+import { playMelody, stopMelody } from './pitch.js';
 
 const PRAISE = ['Correto! 正解！', 'Muito bem! よくできました！', 'Isso aí! すごい！', 'Perfeito! 完璧！'];
 
@@ -134,6 +135,10 @@ export function createRunner({ title, generator, onComplete, onExit, exam = null
     body.append(h('h2.prompt', jpSpan(cur.prompt)));
 
     const audioAllowed = Speech.available && (cur.type === 'listen' || (cur.japanese != null && !cur.audioRevealsAnswer));
+    if (cur.melody) {
+      const { kana, accent, particle } = cur.melody;
+      body.append(h('div.listen-row', h('button.btn.indigo.big', { type: 'button', onclick: () => playMelody(kana, accent, particle) }, '♪ Ouvir a melodia')));
+    }
     if (cur.type === 'listen' || cur.dictation) {
       body.append(h('div.listen-row',
         h('button.btn.indigo.big', { type: 'button', onclick: () => Speech.speak(cur.speakText) }, icons.volume + ' Ouvir'),
@@ -163,6 +168,7 @@ export function createRunner({ title, generator, onComplete, onExit, exam = null
     setTimeout(() => {
       if (ex !== cur) return;
       if (autoplay) Speech.speak(ex.speakText);
+      if (ex.melody) playMelody(ex.melody.kana, ex.melody.accent, ex.melody.particle);
       if (input) input.focus();
     }, 120);
   }
@@ -171,8 +177,9 @@ export function createRunner({ title, generator, onComplete, onExit, exam = null
     const list = h('div.options');
     cur.options.forEach((opt, i) => {
       const jp = cur.optionsJapanese && Kana.containsJapanese(opt);
+      const pitch = cur.optionPitch?.[opt];
       const b = h('button.option' + (jp ? '.jp-opt' : '') + (jp && opt.length <= 3 ? '.short' : ''), { type: 'button', onclick: () => selectOption(i) },
-        h('span.opt-n', String(i + 1)), h('span.opt-text', { lang: jp ? 'ja' : null }, opt));
+        h('span.opt-n', String(i + 1)), h('span.opt-text', { lang: jp ? 'ja' : null }, pitch ? pitchMark(pitch.kana, pitch.accent, pitch.particle) : opt));
       optionButtons.push(b);
       list.append(b);
     });
@@ -364,6 +371,7 @@ export function createRunner({ title, generator, onComplete, onExit, exam = null
   }
 
   function next() {
+    stopMelody();
     pos++;
     if (pos >= queue.length) finish();
     else showExercise();

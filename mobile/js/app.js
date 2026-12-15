@@ -4,6 +4,7 @@ import { Store } from './store.js';
 import { Speech, Practice } from './speech.js';
 import { createRunner } from './runner.js';
 import { Backup } from './backup.js';
+import { loadPitch } from './pitch.js';
 import { h, infoBox } from './ui.js';
 import * as V from './views/index.js';
 
@@ -11,7 +12,7 @@ const TABS = [
   ['home', '🏠', 'Início', ['home', 'stats']],
   ['course', '📘', 'Curso', ['course', 'lesson']],
   ['review', '🔁', 'Revisar', ['review']],
-  ['practice', '🎯', 'Praticar', ['practice', 'kana', 'kanji', 'vocab', 'phrases', 'dict', 'speak', 'drills', 'mywords', 'exam', 'talk', 'trip', 'forms']],
+  ['practice', '🎯', 'Praticar', ['practice', 'kana', 'kanji', 'vocab', 'phrases', 'dict', 'speak', 'drills', 'mywords', 'exam', 'talk', 'trip', 'forms', 'pitch']],
   ['settings', '⚙️', 'Ajustes', ['settings']],
 ];
 
@@ -35,6 +36,7 @@ const ROUTES = {
   mywords: () => V.MyWordsView(),
   trip: (mode) => V.TripView(mode),
   forms: (id) => V.FormsView(id),
+  pitch: () => V.PitchView(),
 };
 
 let viewEl;
@@ -148,7 +150,7 @@ async function boot() {
   let asked = false; // pede proteção uma vez quando surgir o primeiro progresso
   Store.onChange(() => { if (!asked && Backup.persisted === false && Backup.hasProgress) { asked = true; Backup.protect(); } });
   Speech.init();
-  await Content.load();
+  await Promise.all([Content.load(), loadPitch().catch(() => {})]); // sem a melodia o app funciona igual
   document.getElementById('splash')?.remove();
   window.addEventListener('hashchange', onHashChange);
   if (parseHash().name === 'run') history.replaceState(null, '', '#/home');

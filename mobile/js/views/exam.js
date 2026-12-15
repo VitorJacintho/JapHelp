@@ -41,7 +41,7 @@ export function ExamView() {
         h('button.btn.primary', { type: 'button', onclick: () => start(level) }, `▶ Começar simulado ${level}`));
     }),
     section('Como funciona'),
-    infoBox('• Cerca de 30 questões em 4 seções: vocabulário e kanji, gramática, leitura e audição.\n' +
+    infoBox('• De 28 a 36 questões em 4 seções: vocabulário e kanji, gramática, leitura e audição.\n' +
       '• Não há correção durante a prova e os erros não voltam no fim.\n' +
       '• Quando o tempo acaba, as questões que faltam contam como erro.\n' +
       '• Aprovado = 60% no total e pelo menos 40% em cada seção, como no JLPT.\n' +

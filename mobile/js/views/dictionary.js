@@ -2,7 +2,7 @@
 import * as Kana from '../kana.js';
 import { Content, vocabItems } from '../content.js';
 import { Speech } from '../speech.js';
-import { h, jpText } from '../ui.js';
+import { h, jpText, wordPitch } from '../ui.js';
 import { page, title } from './common.js';
 
 let dictEntries = null;
@@ -43,6 +43,7 @@ export function DictionaryView() {
     list.replaceChildren(...shown.map((e) => h('button.dict-row', { type: 'button', onclick: () => Speech.speak(e.v.jp) },
       dictJp(e.v),
       h('div.dict-romaji', e.v.romaji),
+      wordPitch(e.v),
       h('div.dict-meaning', e.v.meaning),
       h('div.dict-src', e.src))));
   };

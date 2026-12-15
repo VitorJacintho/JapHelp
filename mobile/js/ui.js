@@ -6,6 +6,7 @@ import { furiganaNodes, hideReading } from './furigana.js';
 import { wordsWithFurigana, PARTICLES, GRAMMAR } from './glossary.js';
 import { Content, VocabItem } from './content.js';
 import { openTracing } from './trace.js';
+import { accentsOf, contour, notation, pitchReading } from './pitch.js';
 
 /** h('div.card', {onclick}, filhos...) — cria elementos sem innerHTML (texto sempre escapado). */
 export function h(tag, attrs, ...children) {
@@ -80,6 +81,20 @@ export function tappableJp(tag, jp, reading, attrs = {}) {
   return el;
 }
 
+/** Kana com a melodia desenhada: linha em cima das batidas altas e um cantinho onde a voz cai. */
+export function pitchMark(kana, accent, particle = '') {
+  return h('span.pitch', { lang: 'ja', role: 'img', 'aria-label': notation(kana, accent, particle) },
+    contour(kana, accent, particle).map((m) => h('span.pm' + (m.high ? '.hi' : '') + (m.drop ? '.drop' : '') + (m.particle ? '.pt' : ''), m.text)));
+}
+
+/** Melodia de uma palavra do curso, se houver dado e o aluno quiser ver (Ajustes). */
+export function wordPitch(v) {
+  if (!Store.settings.ShowPitch) return null;
+  const kana = pitchReading(v);
+  const accent = kana && accentsOf(v.jp, v.reading)?.[0];
+  return accent == null || accent === '' ? null : pitchMark(kana, accent);
+}
+
 /** Folha com o significado da palavra tocada. */
 function showWord(w) {
   Speech.speak(w.entries?.[0]?.base ? w.entries[0].jp : w.text);
@@ -109,6 +124,7 @@ function showWord(w) {
     }
     body.push(h('div.word-entry',
       h('div.word-head', h('span.word-jp', { lang: 'ja' }, e.jp), e.reading && e.reading !== e.jp ? h('span.word-reading', { lang: 'ja' }, e.reading) : null),
+      e.kind === 'palavra' ? wordPitch(new VocabItem(e.jp, e.reading, e.meaning, 'toque')) : null,
       h('div.word-meaning', e.meaning),
       h('div.btn-row',
         Speech.available ? button('🔊 Ouvir', () => Speech.speak(e.jp), 'btn small') : null,
@@ -218,6 +234,7 @@ export function vocabTile(v, accent) {
   const el = h('button.vocab-tile', { type: 'button', onclick: () => Speech.speak(v.jp) },
     main,
     sub.length ? h('div.vt-sub', { lang: 'ja' }, sub.join(' · ')) : null,
+    wordPitch(v),
     h('div.vt-meaning', v.meaning));
   if (accent) el.style.setProperty('--accent-local', accent);
   return el;

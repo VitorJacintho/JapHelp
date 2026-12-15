@@ -10,6 +10,7 @@ import { loadStrokeData, checkDrawing, pathPoints } from '../js/strokes.js';
 import { segment, conjugations, wordsWithFurigana } from '../js/glossary.js';
 import { xpHistory, reviewForecast } from '../js/stats-data.js';
 import { EXAMS, SECTIONS, buildExam } from '../js/exam.js';
+import { N3_GRAMMAR, N3_SYNONYMS, n3GrammarExercise, n3SynonymExercise } from '../js/exam-n3.js';
 import { inflect, inflectable, numberKana, priceKana, timeKana, dateKana, numbersDrill, particleDrill, conjugationDrill, dictationDrill, lessonSession, sentenceTiles, sentencePool, orderDrill } from '../js/drills.js';
 import { speechScore, passScore } from '../js/speechmatch.js';
 import { speakingDrill, speakExercise } from '../js/speak.js';
@@ -20,6 +21,8 @@ import { ADVANCED, KEIGO, advancedDrill, advancedExercise, advancedForms, advanc
 import { LOOKALIKES, SOUND_PAIRS, katakanaWords, misspellings, pairsDrill, soundExercise } from '../js/pairs.js';
 import { CHECKLIST, buildPlan, dayString, nextCheck, parseDay } from '../js/trip.js';
 import { FORMS, FORM_WORDS, INSTRUCTIONS, ageOf, answerText, dateExercise, dateJp, formWordExercise, formsDrill, gradeField, instructionExercise, kanaFieldExercise, makePerson, toEra } from '../js/forms.js';
+import { accentsOf, contour, loadPitch, moras, notation, pitchReading } from '../js/pitch.js';
+import { PITCH_GROUPS, TYPE_EXAMPLES, pairExercise, pitchDrill, pitchWords, wordExercise } from '../js/pitch-drill.js';
 import { nameToKatakana } from '../js/katakana-name.js';
 
 const tests = [];
@@ -341,7 +344,7 @@ test('Furigana some só nos kanji dominados (sem salvar nada)', () => {
   }
 });
 
-test('Simulado JLPT: N5 e N4 com as 4 seções e questões válidas', () => {
+test('Simulado JLPT: N5, N4 e N3 com as 4 seções e questões válidas', () => {
   const info = [];
   for (const level of Object.keys(EXAMS)) {
     const exam = buildExam(level);
@@ -354,6 +357,18 @@ test('Simulado JLPT: N5 e N4 com as 4 seções e questões válidas', () => {
     info.push(`${level}: ${exam.length} questões`);
   }
   return info.join(', ');
+});
+test('Simulado N3: questões próprias válidas e sem repetição na mesma prova', () => {
+  cases(N3_GRAMMAR, (q) => (q[0].split('___').length !== 2 || !q[3] || !q[4] ? 'incompleta: ' + q[0] : badQuestion(n3GrammarExercise(q), 4)));
+  cases(N3_SYNONYMS, (q) => (!q[0].includes(q[1]) || !q[4] ? 'incompleta: ' + q[0] : badQuestion(n3SynonymExercise(q), 4)));
+  for (let i = 0; i < 30; i++) {
+    const exam = buildExam('N3');
+    const ids = exam.map((e) => [e.prompt, e.japanese, e.speakText, e.passage, e.context].join('|'));
+    const twice = ids.find((x, j) => ids.indexOf(x) !== j);
+    assert(!twice, 'questão repetida: ' + twice);
+    assert(exam.length >= 30 && exam.length <= 36, `${exam.length} questões`);
+  }
+  return `${N3_GRAMMAR.length} de gramática, ${N3_SYNONYMS.length} de sinônimos`;
 });
 test('Todo kanji usado no curso está na lista de kanji', () => {
   const known = new Set(Content.kanji.map((k) => k.char));
@@ -839,6 +854,48 @@ test('Conversas: nota, ajuda e pedido de repetição', () => {
   const u = createTalk(rest, rest.missions[1], Content.talks);
   for (const x of ['一人です', 'お水をください', 'カレーをください', '卵アレルギーです', 'お会計お願いします']) u.answer(x);
   assert(u.nodeId === 'saida', 'sozinho foi para ' + u.nodeId);
+});
+
+// ---------------------------------------------------------------- melodia (acento tonal)
+const pitchData = await loadPitch();
+test('Melodia: batidas e desenho', () => {
+  cases([['きょう', 2], ['がっこう', 4], ['コーヒー', 4], ['しんぶん', 4], ['びょういん', 4], ['ちゅうしゃじょう', 5]], ([k, n]) => (moras(k).length === n ? null : `${k}: ${moras(k).length}, esperado ${n}`));
+  return cases([
+    ['はし', 1, 'が', 'は↘しが'], ['はし', 2, 'が', 'は↗し↘が'], ['はし', 0, 'が', 'は↗しが'], ['はし', 2, '', 'は↗し↘'],
+    ['ひ', 1, 'が', 'ひ↘が'], ['ひ', 0, 'が', 'ひ↗が'], ['たべる', 2, '', 'た↗べ↘る'], ['きょう', 1, '', 'きょ↘う'], ['せんせい', 3, 'が', 'せ↗んせ↘いが'],
+  ], ([k, a, p, want]) => (notation(k, a, p) === want ? null : `${k} ${a}: ${notation(k, a, p)}, esperado ${want}`));
+});
+test('Melodia: palavras conhecidas', () => cases([
+  ['箸', 'はし', 1], ['橋', 'はし', 2], ['端', 'はし', 0], ['雨', 'あめ', 1], ['飴', 'あめ', 0], ['日本', 'にほん', 2], ['先生', 'せんせい', 3], ['学生', 'がくせい', 0],
+  ['食べる', 'たべる', 2], ['新しい', 'あたらしい', 4], ['友達', 'ともだち', 0], ['妹', 'いもうと', 4], ['いぬ', 'いぬ', 2], ['よる', 'よる', 1], ['食べます', 'たべます', 3],
+], ([jp, k, want]) => (accentsOf(jp, k)?.[0] === want ? null : `${jp}: ${accentsOf(jp, k)}, esperado ${want}`)));
+test('Melodia: todo dado é válido e cobre o curso', () => {
+  cases(Object.entries(pitchData), ([key, a]) => {
+    const [, kana] = key.split('|');
+    const n = moras(kana).length;
+    if (!a.split(',').every((x) => /^\d+$/.test(x) && +x <= n)) return `${key}: ${a}`;
+    const c = contour(kana, +a.split(',')[0]);
+    return c.filter((m) => m.drop).length <= 1 && c.length === n ? null : `${key}: desenho errado`;
+  });
+  const decks = Content.decks.flatMap((d) => d.items);
+  const has = decks.filter((v) => accentsOf(v.jp, v.reading)).length;
+  assert(has / decks.length > 0.75, `só ${has} de ${decks.length} palavras dos decks (rode mobile/ferramentas/acento.ps1)`);
+  return `${Object.keys(pitchData).length} palavras; ${Math.round((100 * has) / decks.length)}% dos decks`;
+});
+test('Melodia: treino', () => {
+  for (const [type, jp, kana] of TYPE_EXAMPLES) assert(accentsOf(jp, kana), `exemplo sem dado: ${type} ${jp}`);
+  for (const [kana, words] of PITCH_GROUPS) {
+    const accents = words.map(([jp]) => accentsOf(jp, kana));
+    assert(accents.every((a) => a?.length === 1) && new Set(accents.map(String)).size === words.length, `par não serve: ${kana} ${show(accents)}`);
+  }
+  assert(pitchWords().length > 100, 'poucas palavras: ' + pitchWords().length);
+  const list = [
+    ...PITCH_GROUPS.flatMap((g) => ['listen', 'melody', 'word'].flatMap((m) => g[1].map((w) => pairExercise(g, m, w)))),
+    ...pitchWords().map(wordExercise),
+  ];
+  cases(list, (ex) => badQuestion(ex, 2) || (ex.optionPitch && !ex.options.every((o) => ex.optionPitch[o]) ? 'opção sem desenho: ' + ex.japanese : null));
+  for (let i = 0; i < 20; i++) assert(pitchDrill(12).length === 12 && pitchDrill(10).length === 10, 'tamanho do treino');
+  return `${list.length} questões`;
 });
 
 // ---------------------------------------------------------------- modo offline

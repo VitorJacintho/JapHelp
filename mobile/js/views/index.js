@@ -18,3 +18,4 @@ export { ExamView } from './exam.js';
 export { TalkView } from './talk.js';
 export { TripView } from './trip.js';
 export { FormsView } from './forms.js';
+export { PitchView } from './pitch.js';

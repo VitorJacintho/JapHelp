@@ -18,6 +18,7 @@ const DEFAULT_SETTINGS = () => ({
   TapToDefine: true, // só no celular: tocar na palavra mostra o significado
   HideKnownFurigana: false, // só no celular: esconde a furigana dos kanji maduros na revisão
   SpeakExercises: true, // só no celular: questões de falar (microfone) nas lições
+  ShowPitch: true, // só no celular: melodia (acento tonal) junto das palavras
 });
 
 const EMPTY = () => ({

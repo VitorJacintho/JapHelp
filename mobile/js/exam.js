@@ -1,14 +1,22 @@
-// Simulado JLPT (N5 e N4): monta uma prova com 4 seções a partir do conteúdo do curso.
+// Simulado JLPT (N5, N4 e N3): monta uma prova com 4 seções a partir do conteúdo do curso.
 // É uma estimativa: as questões seguem o estilo do JLPT, mas não são as da prova oficial.
 import { Content, vocabItems } from './content.js';
 import { Speech } from './speech.js';
 import * as Ex from './exercises.js';
 import { particleDrill, orderDrill, numbersDrill, lessonSentences } from './drills.js';
+import { N3_GRAMMAR, N3_SYNONYMS, n3GrammarExercise, n3SynonymExercise } from './exam-n3.js';
 
 export const EXAMS = {
   N5: { modules: ['n1', 'n2'], deck: 'N5', kanji: 'N5', reading: ['n7-01', 'n7-02'], listening: [], minutes: 25 },
   N4: { modules: ['n3'], deck: 'N4', kanji: 'N4', reading: ['n7-02', 'n7-03', 'n7-04'], listening: ['n7-08'], minutes: 30 },
+  N3: {
+    modules: ['n4'], deck: 'N3', kanji: 'N3', reading: ['n7-05', 'n7-06'], listening: ['n7-09', 'n7-10'], minutes: 40,
+    counts: { words: 5, lessons: 3, particles: 1, reading: 5, listening: 6 },
+    extra: { synonyms: 4, grammar: 6 }, // questões de exam-n3.js
+  },
 };
+// quantas questões de cada tipo (cada nível pode mudar em counts)
+const COUNTS = { kanji: 4, words: 8, lessons: 5, particles: 3, order: 2, reading: 4, listening: 4 };
 
 export const SECTIONS = ['Vocabulário e kanji', 'Gramática', 'Leitura', 'Audição'];
 const PASS_TOTAL = 60; // % para "aprovado" (estimativa)
@@ -35,6 +43,7 @@ function authored(lessons) {
 
 export function buildExam(level) {
   const cfg = EXAMS[level];
+  const n = { ...COUNTS, ...cfg.counts };
   const lessons = lessonsOf(cfg);
   const words = [...lessons.flatMap(vocabItems), ...Content.decks.filter((d) => d.level === cfg.deck).flatMap((d) => d.items)];
   const kanji = Content.kanji.filter((k) => k.level === cfg.kanji && k.words.length);
@@ -42,7 +51,7 @@ export function buildExam(level) {
 
   // 1. vocabulário e kanji: leitura de palavras com kanji + significado nos dois sentidos
   const vocab = [];
-  for (const k of pick(kanji, 4)) {
+  for (const k of pick(kanji, n.kanji)) {
     const w = k.words[0];
     const wrong = Ex.distinctBy(Ex.shuffle(allWords.filter((o) => o.reading !== w.reading)), (o) => o.reading).slice(0, 3).map((o) => o.reading);
     const ex = Ex.makeExercise({
@@ -54,25 +63,27 @@ export function buildExam(level) {
     ex.answer = opts.indexOf(w.reading);
     vocab.push(ex);
   }
-  pick(words, 8).forEach((v, i) => vocab.push(Ex.vocabExercise(v, i % 2 === 0 ? 0 : 1, words, words)));
+  pick(words, n.words).forEach((v, i) => vocab.push(Ex.vocabExercise(v, i % 2 === 0 ? 0 : 1, words, words)));
+  if (cfg.extra) vocab.push(...pick(N3_SYNONYMS, cfg.extra.synonyms).map(n3SynonymExercise));
 
   // 2. gramática: questões das lições + partículas + ordem das palavras
   const sentences = lessons.flatMap(lessonSentences);
   const grammar = [
-    ...pick(authored(lessons).filter((e) => e.type === 'choice' && !e.passage), 5),
-    ...particleDrill(3, sentences),
-    ...orderDrill(2, sentences),
+    ...pick(authored(lessons).filter((e) => e.type === 'choice' && !e.passage), n.lessons),
+    ...(cfg.extra ? pick(N3_GRAMMAR, cfg.extra.grammar).map(n3GrammarExercise) : []),
+    ...particleDrill(n.particles, sentences),
+    ...orderDrill(n.order, sentences),
   ];
 
   // 3. leitura: textos do módulo "Leitura e escuta" do nível
   const readingLessons = cfg.reading.map((id) => Content.findLesson(id)).filter(Boolean);
-  const reading = pick(authored(readingLessons).filter((e) => e.passage && e.type === 'choice'), 4);
+  const reading = pick(authored(readingLessons).filter((e) => e.passage && e.type === 'choice'), n.reading);
 
   // 4. audição: questões de ouvir das lições + preços, horas e datas
   let listening = [];
   if (Speech.available) {
     const listenLessons = [...lessons, ...cfg.listening.map((id) => Content.findLesson(id)).filter(Boolean)];
-    listening = pick(authored(listenLessons).filter((e) => e.type === 'listen'), 4);
+    listening = pick(authored(listenLessons).filter((e) => e.type === 'listen'), n.listening);
     listening.push(...numbersDrill(6).filter((e) => e.type === 'listen').slice(0, 6 - listening.length));
   }
 

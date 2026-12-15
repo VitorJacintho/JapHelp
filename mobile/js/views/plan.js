@@ -8,6 +8,7 @@ import { countersDrill } from '../counters.js';
 import { pairsDrill } from '../pairs.js';
 import { Trip } from '../trip.js';
 import { formsDrill } from '../forms.js';
+import { pitchDrill } from '../pitch-drill.js';
 import { App } from '../app.js';
 
 const KEY = 'japhelp.plano.v1'; // só deste aparelho: { date, drill, write }
@@ -33,6 +34,7 @@ const DRILLS = [
   ['Contadores', () => countersDrill(10)],
   ['Pares parecidos', () => pairsDrill(10)],
   ['Palavras de ficha', () => formsDrill(10)],
+  ['Melodia das palavras', () => pitchDrill(10)],
 ];
 
 const dayNumber = () => Math.floor(today() / 86400000);

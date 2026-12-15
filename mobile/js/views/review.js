@@ -4,7 +4,7 @@ import { Content, VocabItem } from '../content.js';
 import { Store, Intervals, parseDate } from '../store.js';
 import { Speech } from '../speech.js';
 import * as Ex from '../exercises.js';
-import { h, icons, button, infoBox, progressBar, section, jpBlock, statTile, toast } from '../ui.js';
+import { h, icons, button, infoBox, progressBar, section, jpBlock, statTile, toast, wordPitch } from '../ui.js';
 import { COLORS, page, title } from './common.js';
 import { loadStrokeData } from '../strokes.js';
 import { createBoard, describeResult } from '../board.js';
@@ -80,7 +80,10 @@ function reviewCard() {
     revealBtn.remove();
     const lines = [];
     if (review.reverse) lines.push(cur.Front);
-    if (cur.Reading && cur.Reading !== cur.Front) lines.push(cur.Reading);
+    // com a melodia, a leitura já aparece no desenho
+    const melody = cur.Kind === 'kanji' ? null : wordPitch(new VocabItem(cur.Front, cur.Reading, cur.Back, 'revisao'));
+    if (melody) lines.push(melody);
+    else if (cur.Reading && cur.Reading !== cur.Front) lines.push(cur.Reading);
     if (s.ShowRomaji && cur.Kind !== 'kanji' && Kana.isAllKana(cur.Reading.replaceAll(' ', ''))) lines.push(Kana.toRomaji(cur.Reading));
     if (!review.reverse) lines.push(cur.Back);
     if (cur.Extra) lines.push(cur.Extra);
