@@ -354,7 +354,7 @@ export function createRunner({ title, generator, onComplete, onExit, exam = null
     if (cur.type === 'speak' && spoken?.heard) lines.push(`O celular entendeu: 「${spoken.heard}」 (${spoken.pct}%)`);
     if (cur.type === 'speak' && !correct) lines.push('Ouça o modelo e repita algumas vezes — essa volta no fim.');
     if (lenient) lines.push('Obs.: as partículas は, へ, を se escrevem ha, he, wo (lidas wa, e, o).');
-    if (cur.explanation) lines.push(cur.explanation);
+    if (cur.explanation) lines.push(...cur.explanation.split('\n'));
     fbText.replaceChildren(...lines.flatMap((l, i) => (i ? [h('br'), jpSpan(l)] : [jpSpan(l)])));
     fbSpeak.hidden = !(Speech.available && cur.speakText);
     setMain('Continuar', correct ? 'success' : 'danger', true);

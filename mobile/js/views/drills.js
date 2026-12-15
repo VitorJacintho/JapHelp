@@ -5,6 +5,9 @@ import { speakingDrill, Mic } from '../speak.js';
 import { h, icons, infoBox } from '../ui.js';
 import { page } from './common.js';
 import * as Drills from '../drills.js';
+import { countersDrill } from '../counters.js';
+import { advancedDrill, keigoDrill } from '../advanced.js';
+import { pairsDrill } from '../pairs.js';
 import { App } from '../app.js';
 
 function run(title, generator) {
@@ -30,8 +33,12 @@ export function DrillsView() {
     h('p.page-sub', 'Exercícios criados na hora a partir do vocabulário e das frases do curso — cada rodada é diferente.'),
     h('div.menu',
       item('活', 'Conjugação', 'Verbos e adjetivos: ます, dicionário, て, た, ない', () => run('Conjugação', () => Drills.conjugationDrill(12))),
+      item('可', 'Conjugação avançada', 'Potencial, passiva, causativa e condicionais (ば, たら) — N4/N3', () => run('Conjugação avançada', () => advancedDrill(12))),
+      item('敬', 'Keigo', 'Verbos respeitosos e humildes: quem fala, e de quem', () => run('Keigo', () => keigoDrill(10))),
+      item('本', 'Contadores', '一本, 二匹, 三枚… qual usar e como se lê', () => run('Contadores', () => countersDrill(12))),
       item('円', 'Preços', 'Ouvir e ler valores em ienes', () => run('Preços', () => Drills.numbersDrill(12, ['price']))),
       item('時', 'Horas e datas', '4:30, 20 de abril… com as leituras irregulares', () => run('Horas e datas', () => Drills.numbersDrill(12, ['time', 'date']))),
+      item('似', 'Pares parecidos', 'おばさん × おばあさん no ouvido, シ × ツ no olho', () => run('Pares parecidos', () => pairsDrill(12))),
       item('は', 'Partículas', 'Complete as frases do curso com は, が, を, に, で…', () => run('Partículas', () => Drills.particleDrill(12))),
       item('組', 'Montar frases', 'Coloque as palavras das frases do curso na ordem certa', () => run('Montar frases', () => Drills.orderDrill(10))),
       item('耳', 'Ditado', 'Ouça uma frase curta e escreva', () => run('Ditado', () => Drills.dictationDrill(10)), !Speech.available)),

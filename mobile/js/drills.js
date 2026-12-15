@@ -7,9 +7,10 @@ import { makeExercise, shuffle, distinctBy } from './exercises.js';
 import { segment, PARTICLES } from './glossary.js';
 import { lessonSpeaking } from './speak.js';
 
-const pick = (list) => list[Math.floor(Math.random() * list.length)];
+export const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
-function withOptions(ex, correct, wrong) {
+/** Monta as opções (a certa + até 3 erradas, sem repetir) e embaralha. */
+export function withOptions(ex, correct, wrong) {
   const opts = shuffle([correct, ...[...new Set(wrong)].filter((w) => w && w !== correct).slice(0, 3)]);
   ex.options = opts;
   ex.answer = opts.indexOf(correct);
@@ -44,7 +45,7 @@ function isAdjective(v) {
   return (src.startsWith('deck:') && /adjetiv/i.test(src)) || adjLessons.has(src);
 }
 
-const isInfinitive = (meaning) => /^(?:\([^)]*\)\s*)?[a-zà-ú-]+(?:ar|er|ir|or|ôr)(?:-se|-lo|-la)?\b/i.test(meaning.trim());
+const isInfinitive = (meaning) => /^(?:\([^)]*\)\s*)?(?:[a-zà-ú-]+(?:ar|er|ir|or|ôr)|ir)(?:-se|-lo|-la)?\b/i.test(meaning.trim());
 
 /**
  * Formas de um verbo ou adjetivo do vocabulário (ou null se não der para conjugar com segurança).

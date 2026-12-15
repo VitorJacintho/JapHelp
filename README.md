@@ -33,7 +33,7 @@ e abra `http://localhost:8765/mobile/` (no Chrome, F12 → modo celular). Use `h
 - **Tocar na palavra:** nos exemplos, diálogos, frases e textos, tocar numa palavra mostra leitura, significado, áudio e um botão para pôr na revisão (reconhece partículas e formas como 食べました, 待ってください). Pode desligar em Ajustes.
 - **Estatísticas:** na tela inicial, "Ver estatísticas" mostra XP por dia (4 semanas, com a meta), revisões previstas para os próximos 7 dias, a coleção por estágio e o que você mais erra.
 - **Tamanho do texto:** em Ajustes, Normal / Grande / Maior / Enorme para o japonês e a furigana.
-- **Treinos gerados:** em Praticar → Treinos, exercícios criados na hora a partir do vocabulário e das frases do curso: conjugação (ます, dicionário, て, た, ない e adjetivos), preços, horas e datas (com as leituras irregulares), partículas e ditado.
+- **Treinos gerados:** em Praticar → Treinos, exercícios criados na hora a partir do vocabulário e das frases do curso: conjugação (ます, dicionário, て, た, ない e adjetivos), conjugação avançada (potencial, passiva, causativa, ば e たら), keigo (respeitoso e humilde), contadores (一本, 二匹, 三枚… qual usar e como se lê), preços, horas e datas (com as leituras irregulares), pares parecidos (おばさん × おばあさん de ouvido, シ × ツ de olho), partículas e ditado.
 - **Mostrar para alguém:** nas Frases úteis, o botão 🔎 abre a frase em tela cheia, com letras grandes, para mostrar a um atendente.
 - **Minhas palavras:** em Praticar → Minhas palavras, cadastre palavras da aula ou da rua (aceita romaji); elas entram na revisão.
 - **Plano do dia:** na tela inicial, quatro tarefas curtas (revisões, próxima lição, um treino que muda a cada dia e 5 kanji para escrever), com ✓ quando feitas.

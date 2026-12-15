@@ -4,6 +4,8 @@ import { Store, toIso, today } from '../store.js';
 import { h } from '../ui.js';
 import { openTracing } from '../trace.js';
 import * as Drills from '../drills.js';
+import { countersDrill } from '../counters.js';
+import { pairsDrill } from '../pairs.js';
 import { App } from '../app.js';
 
 const KEY = 'japhelp.plano.v1'; // só deste aparelho: { date, drill, write }
@@ -26,6 +28,8 @@ const DRILLS = [
   ['Partículas', () => Drills.particleDrill(10)],
   ['Preços, horas e datas', () => Drills.numbersDrill(10)],
   ['Ditado', () => Drills.dictationDrill(8)],
+  ['Contadores', () => countersDrill(10)],
+  ['Pares parecidos', () => pairsDrill(10)],
 ];
 
 const dayNumber = () => Math.floor(today() / 86400000);

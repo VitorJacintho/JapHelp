@@ -15,6 +15,9 @@ import { speechScore, passScore } from '../js/speechmatch.js';
 import { speakingDrill, speakExercise } from '../js/speak.js';
 import { wordGroups, learnSession, kanaLetters, sentenceFor, sentencesUpTo } from '../js/learn.js';
 import { createTalk, matchReply } from '../js/talk.js';
+import { COUNTERS, countersDrill, counterExercise, counterKana, counterLabel, counterReadings, maxNumber, wrongReadings } from '../js/counters.js';
+import { ADVANCED, KEIGO, advancedDrill, advancedExercise, advancedForms, advancedWords, keigoDrill, keigoExercise } from '../js/advanced.js';
+import { LOOKALIKES, SOUND_PAIRS, katakanaWords, misspellings, pairsDrill, soundExercise } from '../js/pairs.js';
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -471,6 +474,137 @@ test('Falar: questões geradas têm leitura em kana para conferir', () => {
     if (ex.speakMode === 'say' && ex.japanese) return `"diga em japonês" mostrando a resposta: ${ex.expected}`;
     return null;
   });
+});
+
+// ---------------------------------------------------------------- contadores, conjugação avançada e pares parecidos
+/** Problema de uma questão gerada, ou null. min = mínimo de opções. */
+function badQuestion(ex, min = 3) {
+  if (!ex.explanation) return `sem explicação: ${ex.prompt}`;
+  if (/undefined|NaN/.test([ex.prompt, ex.context, ex.japanese, ex.explanation, ex.hint, ...ex.options].join(" "))) return `texto quebrado: ${ex.prompt}`;
+  if (ex.type === 'typing') {
+    const own = ex.accepted[0];
+    if (!own || !Kana.isAllKana(own)) return `resposta não está em kana: ${own}`;
+    return Kana.compare(Kana.toRomaji(own), own) === 'wrong' ? `não dá para digitar em romaji: ${own}` : null;
+  }
+  if (ex.options.length < min || new Set(ex.options).size !== ex.options.length) return `opções ruins: ${ex.prompt} ${show(ex.options)}`;
+  if (!(ex.answer >= 0) || !ex.options[ex.answer]) return `sem a resposta certa: ${ex.prompt}`;
+  if ((ex.type === 'listen' || ex.dictation) && !ex.speakText) return `sem áudio: ${ex.prompt}`;
+  return null;
+}
+
+test('Contadores: leituras irregulares', () => cases([
+  ['本', 1, 'いっぽん'], ['本', 3, 'さんぼん'], ['本', 6, 'ろっぽん'], ['本', 10, 'じゅっぽん'], ['匹', 3, 'さんびき'], ['匹', 8, 'はっぴき'],
+  ['人', 1, 'ひとり'], ['人', 2, 'ふたり'], ['人', 4, 'よにん'], ['階', 3, 'さんがい'], ['回', 3, 'さんかい'], ['杯', 3, 'さんばい'], ['冊', 8, 'はっさつ'],
+  ['歳', 1, 'いっさい'], ['枚', 4, 'よんまい'], ['台', 6, 'ろくだい'], ['個', 6, 'ろっこ'], ['つ', 8, 'やっつ'], ['つ', 10, 'とお'],
+], ([c, n, want]) => {
+  const got = counterKana(COUNTERS.find((k) => k.c === c), n);
+  return got === want ? null : `${n}${c}: ${got} (esperado ${want})`;
+}));
+
+test('Contadores: toda questão possível é válida e nenhuma opção "errada" é aceitável', () => {
+  const list = COUNTERS.flatMap((k) => Array.from({ length: maxNumber(k) }, (_, i) => i + 1)
+    .flatMap((n) => ['read', 'type', 'fill', 'listen', ...(k.items && k.c !== 'つ' ? ['which'] : [])].map((mode) => [k, n, mode])));
+  assert(COUNTERS.every((k) => k.read.length === 10), 'contador sem as 10 leituras');
+  return cases(list, ([k, n, mode]) => {
+    const where = `${counterLabel(k, n)} (${mode})`;
+    const ok = counterReadings(k, n);
+    if (wrongReadings(k, n).some((x) => ok.includes(x))) return `${where}: leitura aceita como errada`;
+    for (let i = 0; i < 4; i++) { // as opções são sorteadas
+      const ex = counterExercise(k, n, mode);
+      const bad = badQuestion(ex, 4);
+      if (bad) return `${where}: ${bad}`;
+      const wrong = ex.options.filter((_, j) => j !== ex.answer);
+      if ((mode === 'read' || mode === 'fill') && wrong.some((x) => ok.includes(x))) return `${where}: ${show(ex.options)}`;
+      if ((mode === 'which' || mode === 'fill') && k.c === '個' && wrong.some((x) => x === '〜つ' || /つ$/.test(x) && x.length <= 4 && !/さつ$/.test(x))) return `${where}: つ como errado`;
+      if (mode === 'fill' && !ex.japanese.includes('___')) return `${where}: sem lacuna`;
+    }
+    return null;
+  });
+});
+
+test('Conjugação avançada: formas conhecidas', () => cases([
+  ['書く', 'かく', 'escrever', ['書ける', '書かれる', '書かせる', '書けば', '書いたら']],
+  ['飲む', 'のむ', 'beber', ['飲める', '飲まれる', '飲ませる', '飲めば', '飲んだら']],
+  ['話す', 'はなす', 'falar', ['話せる', '話される', '話させる', '話せば', '話したら']],
+  ['買う', 'かう', 'comprar', ['買える', '買われる', '買わせる', '買えば', '買ったら']],
+  ['待つ', 'まつ', 'esperar', ['待てる', '待たれる', '待たせる', '待てば', '待ったら']],
+  ['帰る', 'かえる', 'voltar', ['帰れる', '帰られる', '帰らせる', '帰れば', '帰ったら']],
+  ['行く', 'いく', 'ir', ['行ける', '行かれる', '行かせる', '行けば', '行ったら']],
+  ['泳ぐ', 'およぐ', 'nadar', ['泳げる', '泳がれる', '泳がせる', '泳げば', '泳いだら']],
+  ['遊ぶ', 'あそぶ', 'brincar', ['遊べる', '遊ばれる', '遊ばせる', '遊べば', '遊んだら']],
+  ['食べる', 'たべる', 'comer', ['食べられる', '食べられる', '食べさせる', '食べれば', '食べたら']],
+  ['見る', 'みる', 'ver', ['見られる', '見られる', '見させる', '見れば', '見たら']],
+  ['勉強する', 'べんきょうする', 'estudar', ['勉強できる', '勉強される', '勉強させる', '勉強すれば', '勉強したら']],
+  ['来る', 'くる', 'vir', ['来られる', '来られる', '来させる', '来れば', '来たら']],
+], ([jp, rd, m, want]) => {
+  const got = Object.keys(ADVANCED).map((f) => advancedForms(jp, rd, m)?.forms[f][0]);
+  return show(got) === show(want) ? null : `${jp} → ${show(got)} (esperado ${show(want)})`;
+}));
+test('Conjugação avançada: leituras de 来る e adjetivos', () => {
+  const k = advancedForms('来る', 'くる', 'vir').forms;
+  assert(show(Object.values(k).map((x) => x[1])) === show(['こられる', 'こられる', 'こさせる', 'くれば', 'きたら']), show(k));
+  const a = advancedForms('高い', 'たかい', 'caro', true).forms;
+  assert(show(Object.values(a).map((x) => x[0])) === show(['高ければ', '高かったら']), show(a));
+});
+test('Conjugação avançada: toda questão possível é válida', () => {
+  const list = advancedWords().flatMap((w) => w.names.flatMap((form) => ['choice', 'type', 'what'].map((mode) => [w, form, mode])));
+  return cases(list, ([w, form, mode]) => {
+    for (let i = 0; i < 4; i++) {
+      const ex = advancedExercise(w, form, mode);
+      const where = `${w.dict[0]} ${form} (${mode})`;
+      const bad = badQuestion(ex, 4);
+      if (bad) return `${where}: ${bad}`;
+      const wrong = ex.options.filter((_, j) => j !== ex.answer);
+      // nunca reprova quem conhece as variantes da fala (食べれる, 来れる, 行かれる)
+      const spoken = { '食べる': '食べれる', '見る': '見れる', '来る': 'これる', '行く': '行かれる' }[w.dict[0]];
+      if (form === 'potencial' && spoken && wrong.includes(spoken)) return `${where}: ${spoken} como errado`;
+    }
+    return null;
+  });
+});
+
+test('Keigo: toda questão possível é válida', () => {
+  const list = KEIGO.flatMap((k) => [k.them && 'them', k.me && 'me'].filter(Boolean).flatMap((who) => ['fill', 'type', 'what'].map((mode) => [k, who, mode])));
+  return cases(list, ([k, who, mode]) => {
+    const f = who === 'them' ? k.son : k.ken;
+    if (!f) return `${k.base}: frase "${who}" sem o verbo`;
+    for (let i = 0; i < 4; i++) {
+      const ex = keigoExercise(k, who, mode);
+      const bad = badQuestion(ex, 4);
+      if (bad) return `${k.base} ${who} (${mode}): ${bad}`;
+      if (mode === 'fill' && (k.avoid || []).some((a) => ex.options.some((o, j) => j !== ex.answer && o.startsWith(a)))) return `${k.base}: opção que também serve ${show(ex.options)}`;
+    }
+    if (mode === 'fill' && Kana.containsKanji(k[who][1]) && !alignFurigana(k[who][1].replace('___', ' ___ '), k[who][2])) return `${k.base}: furigana não encaixa: ${k[who][1]}`;
+    return null;
+  });
+});
+
+test('Pares parecidos: som e forma', () => {
+  const bad = [];
+  for (const p of SOUND_PAIRS) {
+    if (Kana.normalizeAnswer(p[0][0]) === Kana.normalizeAnswer(p[1][0])) bad.push('par igual: ' + p[0][0]);
+    if (!p[2]) bad.push('sem dica: ' + p[0][0]);
+    for (const mode of ['listen', 'type', 'meaning']) { const b = badQuestion(soundExercise(p, mode), 2); if (b) bad.push(b); }
+  }
+  for (const [g, tip] of LOOKALIKES) if (new Set(g.map(Kana.toRomaji)).size !== g.length || !tip) bad.push('grupo ruim: ' + g);
+  assert(show(misspellings('シャツ')) === show(['ツャツ', 'シャシ']), 'シャツ → ' + show(misspellings('シャツ')));
+  const words = katakanaWords();
+  assert(words.length >= 20, `só ${words.length} palavras em katakana`);
+  assert(bad.length === 0, bad.slice(0, 8).join('\n    '));
+  return `${SOUND_PAIRS.length} pares de som, ${LOOKALIKES.length} grupos de forma, ${words.length} palavras em katakana`;
+});
+
+test('Treinos novos: rodadas completas', () => {
+  const rounds = { contadores: () => countersDrill(12), 'conjugação avançada': () => advancedDrill(12), pares: () => pairsDrill(12), keigo: () => keigoDrill(10) };
+  let total = 0;
+  for (const [name, make] of Object.entries(rounds)) {
+    for (let i = 0; i < 30; i++) {
+      const list = make();
+      assert(list.length === (name === 'keigo' ? 10 : 12), `${name}: rodada com ${list.length} questões`);
+      for (const ex of list) { const b = badQuestion(ex, 2); assert(!b, `${name}: ${b}`); total++; }
+    }
+  }
+  return `${total} questões`;
 });
 
 // ---------------------------------------------------------------- conversas
